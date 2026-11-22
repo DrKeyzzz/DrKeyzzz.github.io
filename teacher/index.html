@@ -468,7 +468,7 @@ const GAMES = [
   { id: 'scale', name: 'Scale Quest' },
   { id: 'rhythm', name: 'The Big Score' },
   { id: 'brainwaves', name: 'Brainwaves' },   // assignments: skills are brain areas (each area is saved under its own id; the home page folds them)
-  { id: 'listen', name: 'Critical Listening Lab' },   // assignments only: skills are its games (no settings; counted from listening_progress)
+  { id: 'listen', name: 'Critical Listening Lab' },   // 2026-11-22 off the theory site: no longer in the Game menu (kept so old assignments still show their name); was assignments only: skills are its games (no settings; counted from listening_progress)
   { id: 'synapse', name: 'Brainwaves' },   // tests only: Brainwaves tests are saved under the id synapse (settings.area picks the area)
   { id: 'any', name: 'Any game' },
 ];
@@ -814,7 +814,7 @@ const skillOptions = (g, chosen) => `<option value="">${chosen.length ? 'Add ano
 const skillChips = t => skillsOf(t).length ? `<div class="skchips">${skillsOf(t).map((s, j) => `<span class="skchip">${esc(s)}<button type="button" data-k="unskill" data-j="${j}" aria-label="Remove ${esc(s)}">✕</button></span>`).join('')}</div>` : '';
 function renderTasks() {
   $('tasks').innerHTML = S.tasks.map((t, i) => `<div class="task" data-i="${i}" role="group" aria-label="Task ${i + 1}">
-    <label class="f tg">Game<select data-k="game">${GAMES.filter(g => TESTMODE ? TEST_GAMES.includes(g.id) : g.id !== 'synapse').map(g => `<option value="${g.id}"${g.id === t.game ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>
+    <label class="f tg">Game<select data-k="game">${GAMES.filter(g => TESTMODE ? TEST_GAMES.includes(g.id) : g.id !== 'synapse' && (g.id !== 'listen' || t.game === 'listen')).map(g => `<option value="${g.id}"${g.id === t.game ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>
     <div class="f ts"><label class="f" style="gap:5px">Skills<select data-k="skill"${t.game === 'any' ? ' disabled' : ''}>${skillOptions(t.game, skillsOf(t))}</select></label>${skillChips(t)}</div>
     <label class="f gl">Goal<input type="number" data-k="goal" min="1" max="500" step="1" inputmode="numeric" value="${esc(t.goal)}"></label>
     <label class="f un">Unit${isMapTask(t) ? '<select data-k="unit" disabled title="Map levels: the goal counts levels cleared"><option value="levels" selected>levels</option></select>' : `<select data-k="unit"><option value="answers"${t.unit === 'answers' ? ' selected' : ''}>answers</option><option value="minutes"${t.unit === 'minutes' ? ' selected' : ''}>minutes</option></select>`}</label>
