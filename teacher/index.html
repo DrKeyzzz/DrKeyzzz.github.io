@@ -511,7 +511,7 @@ const unitOf = t => t.unit === 'minutes' ? 'minutes' : t.unit === 'levels' && t.
 const unitText = t => ({ minutes: 'min', levels: 'levels', answers: 'answers' })[unitOf(t)];
 // Map levels on: the goal counts levels cleared (default: every level in the range); off again: back to answers
 function syncMapUnit(t) {
-  if (isMapTask(t)) { t.unit = 'levels'; t.goal = mapRange(t.settings).count || 1; }
+  if (isMapTask(t)) { if (t.unit !== 'minutes') { t.unit = 'levels'; t.goal = mapRange(t.settings).count || 1; } }   // minutes stays minutes (David, 2026-11-23: "spend 20 minutes" on the map)
   else if (t.unit === 'levels') { t.unit = 'answers'; t.goal = DEFAULT_GOAL.answers; }
 }
 // settings = every option of the task's game (see SPECS below); open = its Settings area is unfolded
@@ -817,7 +817,7 @@ function renderTasks() {
     <label class="f tg">Game<select data-k="game">${GAMES.filter(g => TESTMODE ? TEST_GAMES.includes(g.id) : g.id !== 'synapse' && (g.id !== 'listen' || t.game === 'listen')).map(g => `<option value="${g.id}"${g.id === t.game ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>
     <div class="f ts"><label class="f" style="gap:5px">Skills<select data-k="skill"${t.game === 'any' ? ' disabled' : ''}>${skillOptions(t.game, skillsOf(t))}</select></label>${skillChips(t)}</div>
     <label class="f gl">Goal<input type="number" data-k="goal" min="1" max="500" step="1" inputmode="numeric" value="${esc(t.goal)}"></label>
-    <label class="f un">Unit${isMapTask(t) ? '<select data-k="unit" disabled title="Map levels: the goal counts levels cleared"><option value="levels" selected>levels</option></select>' : `<select data-k="unit"><option value="answers"${t.unit === 'answers' ? ' selected' : ''}>answers</option><option value="minutes"${t.unit === 'minutes' ? ' selected' : ''}>minutes</option></select>`}</label>
+    <label class="f un">Unit${isMapTask(t) ? `<select data-k="unit" title="Levels cleared on the map, or minutes played"><option value="levels"${t.unit !== 'minutes' ? ' selected' : ''}>levels</option><option value="minutes"${t.unit === 'minutes' ? ' selected' : ''}>minutes</option></select>` : `<select data-k="unit"><option value="answers"${t.unit === 'answers' ? ' selected' : ''}>answers</option><option value="minutes"${t.unit === 'minutes' ? ' selected' : ''}>minutes</option></select>`}</label>
     <button class="x" type="button" data-k="remove" aria-label="Remove task ${i + 1}"${S.tasks.length < 2 ? ' disabled' : ''}>✕</button>
     ${setsHtml(t, i)}
   </div>`).join('');
@@ -837,7 +837,8 @@ $('tasks').addEventListener('change', e => {
   else if (k === 'goal') t.goal = e.target.value;
   else if (k === 'unit') {
     // switching units swaps a default goal for the other default (20 answers <-> 10 minutes)
-    if (+t.goal === DEFAULT_GOAL[t.unit]) t.goal = DEFAULT_GOAL[e.target.value];
+    if (isMapTask(t)) t.goal = e.target.value === 'levels' ? mapRange(t.settings).count || 1 : 20;   // map: levels in the range, or 20 minutes
+    else if (+t.goal === DEFAULT_GOAL[t.unit]) t.goal = DEFAULT_GOAL[e.target.value];
     t.unit = e.target.value; renderTasks();
   }
   msg('');
@@ -911,7 +912,7 @@ function build() {
     }
     const goal = Number(t.goal);
     if (!Number.isInteger(goal) || goal < 1 || goal > 500) return { err: `Task ${i + 1}: the goal must be a whole number from 1 to 500.`, focus: null, row: i };
-    if (isMapTask(t) && goal > mapRange(t.settings).count) return { err: `Task ${i + 1}: the goal is levels cleared, so it can be at most ${mapRange(t.settings).count} (the levels picked in Map levels).`, focus: null, row: i };
+    if (isMapTask(t) && t.unit !== 'minutes' && goal > mapRange(t.settings).count) return { err: `Task ${i + 1}: the goal is levels cleared, so it can be at most ${mapRange(t.settings).count} (the levels picked in Map levels).`, focus: null, row: i };
     const bad = SPECS[t.game] && setsErr(t.game, t.settings);
     if (bad) return { err: `Task ${i + 1} settings: ${bad[1]}`, row: i, set: bad[0] };
     // settings: every option shown for the game (see setsOut); "Any game" has none
@@ -922,7 +923,7 @@ function build() {
       const ids = SPECS.scale.fields[0].groups.flatMap(g => g.options).filter(o => sk.includes(o.label)).map(o => o.value);
       if (ids.length) settings.keys = ids;
     }
-    tasks.push({ game: t.game, skill: sk[0] || '', ...(sk.length > 1 ? { skills: sk } : {}), goal, unit: isMapTask(t) ? 'levels' : unitOf(t) === 'levels' ? 'answers' : unitOf(t), ...(Object.keys(settings).length ? { settings } : {}) });
+    tasks.push({ game: t.game, skill: sk[0] || '', ...(sk.length > 1 ? { skills: sk } : {}), goal, unit: isMapTask(t) ? (t.unit === 'minutes' ? 'minutes' : 'levels') : unitOf(t) === 'levels' ? 'answers' : unitOf(t), ...(Object.keys(settings).length ? { settings } : {}) });
   }
   if (!tasks.length) return { err: 'Add at least one task.' };
   return { a: { start, end, tasks } };
