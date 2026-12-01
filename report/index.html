@@ -348,6 +348,15 @@ html[data-skin="day"] .tipcard .th span { color: color-mix(in srgb, var(--tc) 55
 html[data-skin="day"] :is(.tabs button[aria-selected="true"], .go) { color: #fff; }
 html[data-skin="day"] .tabs button[aria-selected="true"] i { background: #fff; }
 html[data-skin="day"] .newbar { box-shadow: 0 10px 24px -14px rgba(23, 35, 58, .5); }
+/* My Report Assignments tab (2026-12-01) */
+.asgs{display:grid;gap:12px;margin-top:12px}
+.asg{border:1px solid rgba(255,255,255,.14);border-left:5px solid #7c9cff;border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.03)}
+.asg.ok{border-left-color:#2fbf71}.asg.now{border-left-color:#ffd34d}.asg.miss{border-left-color:#ff5d6c}.asg.end{border-left-color:#9aa6c8}.asg.up{border-left-color:#7c9cff}
+.asg header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.asg-st{font-weight:800}
+.asg ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.asg li{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.asg-go{font-weight:700;font-size:14px;padding:7px 12px;border-radius:999px;border:1px solid currentColor;text-decoration:none;color:inherit;white-space:nowrap}
+.asg-grade{margin-top:10px;font-size:18px}
 </style>
 </head>
 <body>
@@ -392,6 +401,7 @@ html[data-skin="day"] .newbar { box-shadow: 0 10px 24px -14px rgba(23, 35, 58, .
 </div>
 <div class="tipcard" id="tip" role="tooltip" hidden></div>
 
+<script src="../assign-core.js"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -1017,11 +1027,47 @@ async function boot() {
       return box(`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Test</th><th style="text-align:right">Best</th><th style="text-align:right">Tries</th><th style="text-align:right">Last try</th></tr></thead><tbody>${rows.map(line).join('')}</tbody></table></div><p class="sub" style="margin-top:12px">Your best score is the one your teacher records. Start a test from the card on the home page.</p>`);
     } catch { return box("<p class=\"sub\">Couldn't load your tests. Check your internet connection and open this tab again.</p>"); }
   }
-  const tabs = [{ id: 'all', name: 'All games', acc: GOLD_ACC }].concat(GAMES, [{ id: 'time', name: 'Practice time', acc: DAYSKIN ? '#0f7a70' : '#7ff0e0' }, { id: 'tests', name: 'Tests', acc: '#ff5d6c' }]);
+  // ---------- the Assignments tab (2026-12-01): every assignment in the active class, due date, progress, grade, Practice again ----------
+  // Uses ../assign-core.js (window.MTGAssign: the same list and grade rules as the teacher's dashboard). After an assignment ends, the
+  // grade is the teacher's (classes/<code>/grade_notes/<gid>_<sid>, written when the teacher views it); until then, this device's count.
+  async function assignPanel(p) {
+    const box = body => `<div class="box"><h2>Assignments</h2>${body}</div>`, A = window.MTGAssign;
+    if (!p.classCode) return box('<p class="sub">Assignments come from your teacher. Sign in with your class code on the home page to see them here.</p>');
+    if (!A) return box('<p class="sub">Still loading. Open this tab again in a moment.</p>');
+    try {
+      const { fs, db } = await fb(), sid = sidOf(p), code = p.classCode, today = dayKey();
+      const snap = await wait(fs.getDoc(fs.doc(db, 'classes', code))), c = snap.exists() ? snap.data() : null;
+      const L = A.list(c);
+      if (!L.length) return box('<p class="sub">No assignments yet. When your teacher gives one, it shows up here with its due date and your grade.</p>');
+      const days = A.history(sid), NK = 'mtg_gn_v1:' + sid, notes = load(NK) || {};
+      const ended = a => !!a.ended_ms || a.end < today;
+      // the teacher's grade for each ended assignment: read once and kept on this device; a missing one is checked again the next day
+      await Promise.all(L.filter(ended).map(async a => {
+        const g = A.gid(a), n = notes[g];
+        if (n && (n.grade != null || n.miss === today)) return;
+        try { const d = await wait(fs.getDoc(fs.doc(db, 'classes', code, 'grade_notes', g + '_' + sid))); notes[g] = d.exists() ? d.data() : { miss: today }; } catch {}
+      }));
+      try { localStorage.setItem(NK, JSON.stringify(notes)); } catch {}
+      const nice = d => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      const card = a => {
+        const o = A.out(c, a), counts = a.tasks.map(t => A.done(days, a, t)), note = notes[A.gid(a)], off = note && note.grade != null;
+        const pct = off ? note.grade : A.grade(counts, a), isEnd = ended(a), up = a.start > today;
+        const st = up ? ['Starts ' + nice(a.start), 'up'] : !isEnd ? [pct >= 100 ? 'Done ✓' : a.end === A.OPEN_END ? 'No due date' : 'Due ' + nice(a.end), pct >= 100 ? 'ok' : 'now']
+          : pct >= 100 ? ['Done ✓', 'ok'] : pct > 0 ? ['Ended ' + nice(a.ended_ms ? dayKey(new Date(a.ended_ms)) : a.end), 'end'] : ['Missed', 'miss'];
+        const tasks = a.tasks.map((t, i) => { const n = off && Array.isArray(note.done) && note.done[i] != null ? note.done[i] : counts[i], u = A.link(t);
+          return `<li><span>${esc(A.title(t))}<br><span class="sub">${esc(Math.min(n, 9999))} of ${esc(t.goal)} ${esc(A.unit(t))}</span></span>${u ? `<a class="asg-go" href="${esc(u)}">▶ ${up ? 'Try it' : 'Practice again'}</a>` : ''}</li>`; }).join('');
+        const g = up ? '' : `<div class="asg-grade"><b>${A.pts(pct, o)}/${o}</b> <span class="sub">(${pct}%) ${off ? 'from your teacher' : isEnd ? 'not final yet' : 'so far'}</span></div>`;
+        return `<article class="asg ${st[1]}"><header><span class="asg-st">${esc(st[0])}</span><span class="sub">${esc(nice(a.start))}${a.end !== a.start && a.end !== A.OPEN_END ? ' – ' + esc(nice(a.end)) : ''}</span></header><ul>${tasks}</ul>${g}</article>`;
+      };
+      return box(`<p class="sub">From ${esc(c.name || code)}. ▶ Practice again opens the game with the same settings; it doesn't change a grade that's already final.</p><div class="asgs">${L.slice(0, 40).map(card).join('')}</div>`);
+    } catch { return box("<p class=\"sub\">Couldn't load your assignments. Check your internet connection and open this tab again.</p>"); }
+  }
+  const tabs = [{ id: 'all', name: 'All games', acc: GOLD_ACC }].concat(GAMES, [{ id: 'time', name: 'Practice time', acc: DAYSKIN ? '#0f7a70' : '#7ff0e0' }, { id: 'tests', name: 'Tests', acc: '#ff5d6c' }, { id: 'assign', name: 'Assignments', acc: '#ffd34d' }]);
   let current = 0;
   // My Report redesign (2026-11-16, David): four tabs instead of eleven. "Games" shows one tile per game; a tile opens that game's details.
-  const TI = { time: tabs.findIndex(t => t.id === 'time'), tests: tabs.findIndex(t => t.id === 'tests') };
-  const NAV = [{ i: 0, ic: '🏠', name: 'Overview' }, { i: -1, ic: '🎮', name: 'Games' }, { i: TI.time, ic: '⏱', name: 'Practice time' }, { i: TI.tests, ic: '📝', name: 'Tests' }];
+  const TI = { time: tabs.findIndex(t => t.id === 'time'), tests: tabs.findIndex(t => t.id === 'tests'), assign: tabs.findIndex(t => t.id === 'assign') };
+  if (location.hash === '#assignments') current = TI.assign;   // the home page's "See all assignments" link
+  const NAV = [{ i: 0, ic: '🏠', name: 'Overview' }, { i: -1, ic: '🎮', name: 'Games' }, { i: TI.time, ic: '⏱', name: 'Practice time' }, { i: TI.tests, ic: '📝', name: 'Tests' }, { i: TI.assign, ic: '📋', name: 'Assignments' }];
   $('tabs').innerHTML = NAV.map(n => `<button role="tab" id="tab-${n.i < 0 ? 'games' : tabs[n.i].id}" aria-controls="panel" style="--acc:${n.i < 0 ? '#7c9cff' : tabs[n.i].acc}" data-i="${n.i}"><i></i><span aria-hidden="true">${n.ic}</span> ${n.name}</button>`).join('');
   const isGame = i => i > 0 && i < TI.time;
   function showGames() {
@@ -1044,6 +1090,7 @@ async function boot() {
       if (window.MTGTime) MTGTime.renderBoard($('time-board')); else $('time-board').innerHTML = '<p class="sub">The leaderboard is still loading. Open this tab again in a moment.</p>';
       return;
     }
+    if (g.id === 'assign') { panel.innerHTML = '<div class="box"><h2>Assignments</h2><p class="sub">Loading your assignments…</p></div>'; assignPanel(p).then(h => { if (current === i) panel.innerHTML = h; }); return; }
     if (g.id === 'tests') { panel.innerHTML = '<div class="box"><h2>Tests</h2><p class="sub">Loading your tests…</p></div>'; testsPanel(p, cls).then(h => { if (current === i) panel.innerHTML = h; }); return; }
     panel.innerHTML = i === 0 ? allPanel(ctx) : '<button type="button" class="back2" data-games="1">← All games</button>' + gamePanel(g, T[g.id], A[g.id], ctx.perGame[g.id], ctx);
     confetti(panel, g.acc);

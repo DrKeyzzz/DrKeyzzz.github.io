@@ -152,6 +152,22 @@ service cloud.firestore {
       allow delete: if ownsClass(code);
     }
 
+    // Students' grades (2026-12-01): the class's teacher saves one per student when an ended assignment is shown on the dashboard;
+    // My Report reads it by its exact id (<gid>_<sid>), the same way a student's other class records are reached. Nobody can list them.
+    match /classes/{code}/grade_notes/{noteId} {
+      allow get: if true;
+      allow create, update: if ownsClass(code)
+        && request.resource.data.keys().hasOnly(['sid', 'name', 'grade', 'pts', 'out_of', 'done', 'at'])
+        && request.resource.data.sid is string && request.resource.data.sid.matches('^[a-z]{2,16}$')
+        && noteId.matches('^g[0-9a-z]{1,8}_' + request.resource.data.sid + '$')
+        && request.resource.data.name is string && request.resource.data.name.size() <= 24
+        && request.resource.data.grade is int && request.resource.data.grade >= 0 && request.resource.data.grade <= 100
+        && request.resource.data.pts is int && request.resource.data.out_of is int && request.resource.data.out_of >= 1 && request.resource.data.out_of <= 1000
+        && request.resource.data.done is list && request.resource.data.done.size() <= 3
+        && request.resource.data.at == request.time;
+      allow delete: if ownsClass(code);
+    }
+
     // Practice progress: one summary per student per day. Students write their own;
     // only the class's teacher (or the admin) can read it.
     match /progress/{docId} {

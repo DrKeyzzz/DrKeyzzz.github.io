@@ -484,6 +484,7 @@
     .cont-box { width: 100%; }
     .cont { width: 100%; justify-content: center; }
   }
+.q .qall{display:block;margin-top:8px;font-size:13px;font-weight:600;opacity:.85;color:inherit}   /* My Report Assignments tab link (2026-12-01) */
 </style>
 </head>
 <body>
@@ -1000,7 +1001,8 @@ function teacherCards(p, days) {
       out.push(`<article class="q tq${done ? ' done' : ' must'}" style="--accent:${g ? g.acc : 'var(--gold)'}"><p class="qk"><i></i>From your teacher · ${esc(dueText(a.end))}</p>
         <b class="qn">${esc(title)}</b>${cs.length > 1 ? `<p class="qt">${esc(c.name || c.code)}</p>` : ''}
         <div class="qrow">${bar(Math.round(100 * v / t.goal), `${title}: ${v} of ${t.goal} ${unit}`)}<span class="qp">${done ? '✓ Done' : `${fmt(v)} of ${t.goal} ${unit}`}</span></div>
-        <a class="go" href="${esc(href)}" data-tip="${esc(taskTip(g, t))}" aria-label="${done ? 'Practice more' : 'Start'}: ${esc(title)}">${g ? (done ? 'Practice more' : 'Start') : 'Pick a game'}</a></article>`);
+        <a class="go" href="${esc(href)}" data-tip="${esc(taskTip(g, t))}" aria-label="${done ? 'Practice more' : 'Start'}: ${esc(title)}">${g ? (done ? 'Practice more' : 'Start') : 'Pick a game'}</a>
+        <a class="qall" href="report/#assignments">All my assignments and grades →</a></article>`);
     }
   }
   return out;

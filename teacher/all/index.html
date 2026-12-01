@@ -665,6 +665,7 @@
   <p class="sr" id="srlive" aria-live="polite"></p>
 </div>
 
+<script src="../../assign-core.js"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -904,6 +905,24 @@ function renderGradeList() {
   $('aend').disabled = PREVIEW || !!S.assignmentBusy || !S.gradeA || !live.has(open);
   $('gradelist').innerHTML = mergedList(); $('gradelist2').innerHTML = '';
 }
+// Students' grades (2026-12-01): when an ended assignment's table is shown, each student's grade is also saved as
+// classes/<code>/grade_notes/<gid>_<sid> (gid from ../../assign-core.js, the same id My Report reads), so the student sees the
+// teacher's grade on their Assignments tab. Written again only when something changed (signature kept on this computer).
+async function saveNotes(c, a, rows, out) {
+  const A = window.MTGAssign; if (!A || !rows.length) return;
+  const g = A.gid(a), list = rows.map(r => ({ sid: String(r.sid || r.name || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 16), name: String(r.name || '').slice(0, 24),
+    grade: Math.max(0, Math.min(100, Math.round(+r.grade || 0))), done: a.tasks.map((t, i) => Math.max(0, Math.round(+r['t' + i] || 0))) })).filter(x => /^[a-z]{2,16}$/.test(x.sid));
+  const K = `mtg_gn_sig_v1:${c.code}:${g}`, sig = A.fnv(JSON.stringify([out, list]));
+  if (!list.length || localStorage.getItem(K) === sig) return;
+  await run(async ({ fs, db }) => {
+    for (let i = 0; i < list.length; i += 400) {
+      const b = fs.writeBatch(db);
+      list.slice(i, i + 400).forEach(x => b.set(fs.doc(db, 'classes', c.code, 'grade_notes', `${g}_${x.sid}`), { ...x, pts: A.pts(x.grade, out), out_of: out, at: fs.serverTimestamp() }));
+      await b.commit();
+    }
+  });
+  try { localStorage.setItem(K, sig); } catch {}
+}
 async function loadGrades(c, assignment, through = assignment?.end) {
   if (!assignment) return [];
   if (assignment.ended_ms && assignment.id) {
@@ -949,7 +968,7 @@ async function loadGrades(c, assignment, through = assignment?.end) {
   }));
   const by = {}; recs.forEach(r => { const k = String(r.sid || r.name).toLowerCase(); (by[k] = by[k] || []).push(r); });
   return Object.values(by).map(list => {
-    const row = { game: 'all', name: list[0].name, dateMs: Math.max(...list.map(r => r.dateMs || 0)) }; let right = 0, all = 0;
+    const row = { game: 'all', name: list[0].name, sid: list[0].sid || '', dateMs: Math.max(...list.map(r => r.dateMs || 0)) }; let right = 0, all = 0;
     const parts = assignment.tasks.map((t, i) => { const n = taskCount(t, list); row['t' + i] = n.done; if (n.all) { right += n.right; all += n.all; } return Math.min(1, n.done / Math.max(1, t.goal)); });
     assignment.tasks.forEach((t, i) => lvAreas(t).forEach(a => { row[`lv${i}_${a}`] = (top[a] || {})[String(row.name).toLowerCase()] || 0; }));
     row.acc = pct(right, all); row.grade = Math.round(100 * parts.reduce((a, b) => a + b, 0) / parts.length);
@@ -1289,6 +1308,7 @@ async function load() {
       const c = S.classes.find(x => x.code === S.code), assignment = S.gradeA;
       const out = aOut(c, assignment);
       rows = c ? (await loadGrades(c, assignment)).map(r => ({ ...r, points: ptsOf(r.grade, out) })) : [];
+      if (!PREVIEW && c && assignment && (assignment.ended_ms || assignment.end < ymd(new Date()))) saveNotes(c, assignment, rows, out).catch(e => console.warn('grade notes:', e && (e.code || e.message)));
     }
     else if (PREVIEW) {
       SAMPLE = SAMPLE || sample();
