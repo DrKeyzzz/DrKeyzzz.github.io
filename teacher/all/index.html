@@ -558,6 +558,12 @@
     .pc { display: none; }
     .subsw button { padding: 9px 11px 7px; font-size: 13px; }
   }
+  /* Redo requests (2026-12-01) */
+  .redobox { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--card-border); border-left: 5px solid var(--gold); border-radius: 14px; background: var(--card, transparent); }
+  .redobox h3 { margin: 0 0 8px; font-size: 16px; } .redobox .nb { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #ff3b47; color: #fff; font-size: 12px; text-align: center; }
+  .rq-item { display: flex; gap: 12px; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--card-border); }
+  .rq-act { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; } .rq-act input[type=text] { min-width: 200px; }
+  .rq-yes { margin-top: 8px; } .rq-yes p { margin: 6px 0; }
 </style>
 </head>
 <body>
@@ -646,6 +652,7 @@
         <button class="btn ghost sm" type="button" id="adelete">Delete assignment</button></div></details>
         <label class="f" for="aout" title="Points for your grade book, e.g. 9/10. Change it to match your grade book.">Grade out of<input id="aout" type="number" min="1" max="1000" step="1" inputmode="numeric" style="width:84px"></label>
       </div>
+      <div id="redobox" class="redobox" hidden></div>
       <div id="gradelist" class="glist" hidden></div>
       <div id="data">
         <p class="count" id="count"></p>
@@ -905,6 +912,59 @@ function renderGradeList() {
   $('aend').disabled = PREVIEW || !!S.assignmentBusy || !S.gradeA || !live.has(open);
   $('gradelist').innerHTML = mergedList(); $('gradelist2').innerHTML = '';
 }
+// ---------- Redo requests (My Assignments step B, 2026-12-01) ----------
+// redo_requests/<code>_<gid>_<sid> = { class_code, owner, sid, name, gid, title, note, status 'asked'|'yes'|'no', reply, due, created_at, decided_at }.
+// A student asks on My Report (once per ended assignment). Approve = a new due date for that student: their count for that assignment
+// runs from its start to the new date (redoRows), so the better try counts. Decline = an optional short reply they see on My Report.
+S.redos = []; S.redoN = 0; S.redoAt = 0;
+async function loadRedos() {
+  if (PREVIEW || !S.email) return;
+  try { S.redos = await run(async ({ fs, db }) => (await fs.getDocs(fs.query(fs.collection(db, 'redo_requests'), fs.where('owner', '==', S.email)))).docs.map(d => ({ id: d.id, ...d.data() }))); }
+  catch (e) { S.redos = []; }
+  S.redoAt = Date.now(); S.redoN = S.redos.filter(r => r.status === 'asked').length;
+  try { navRender(); } catch {}
+  if (S.view === 'grades') renderRedos(true);
+}
+async function redoRows(c, a, rows) {
+  const A = window.MTGAssign, g = A && A.gid(a), yes = (S.redos || []).filter(r => r.class_code === c.code && r.gid === g && r.status === 'yes' && r.due);
+  if (!yes.length) return rows;
+  const until = yes.reduce((m, r) => r.due > m ? r.due : m, a.end);
+  let more = [];
+  try { more = await loadGrades(c, { ...a, ended_ms: 0, end: until }); } catch { return rows; }
+  const sidOfRow = r => String(r.sid || r.name || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 16), out = rows.slice();
+  for (const r of yes) {
+    const x = more.find(m => sidOfRow(m) === r.sid); if (!x) continue;
+    const i = out.findIndex(m => sidOfRow(m) === r.sid), old = i >= 0 ? out[i] : null;
+    const row = { ...(old && old.grade > x.grade ? old : x), sid: r.sid, status: `Redo (due ${fmtDay(r.due)})` };
+    if (i >= 0) out[i] = row; else out.push(row);
+  }
+  return out;
+}
+function renderRedos(show) {
+  const box = $('redobox'); if (!box) return;
+  const L = show ? (S.redos || []).filter(r => r.class_code === S.code) : [], ask = L.filter(r => r.status === 'asked'), yes = L.filter(r => r.status === 'yes');
+  box.hidden = !ask.length && !yes.length;
+  if (box.hidden) { box.innerHTML = ''; return; }
+  const due = ymd(new Date(Date.now() + 7 * 864e5)), when = r => { const t = r.created_at && r.created_at.toDate ? r.created_at.toDate() : null; return t ? t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''; };
+  box.innerHTML = (ask.length ? `<h3>🙋 Redo requests <span class="nb">${ask.length}</span></h3>` + ask.map(r => `<div class="rq-item" data-rid="${esc(r.id)}">
+      <div><b>${esc(r.name)}</b> <span class="note">${esc(when(r))}</span><br><span>${esc(r.title)}</span>${r.note ? `<br><i>“${esc(r.note)}”</i>` : ''}</div>
+      <div class="rq-act"><label class="f">New due date<input type="date" data-rdue value="${due}" min="${ymd(new Date())}"></label>
+      <input type="text" data-rreply maxlength="140" placeholder="Note to the student (optional)">
+      <button class="btn sm" type="button" data-rdo="yes">Approve</button><button class="btn ghost sm" type="button" data-rdo="no">Decline</button></div></div>`).join('') : '')
+    + (yes.length ? `<details class="rq-yes"><summary>Approved redos (${yes.length})</summary>${yes.map(r => `<p><b>${esc(r.name)}</b>: ${esc(r.title)} · due ${esc(fmtDay(r.due))}</p>`).join('')}</details>` : '');
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('#redobox [data-rdo]'); if (!b || b.disabled) return;
+  const it = b.closest('[data-rid]'), r = (S.redos || []).find(x => x.id === it.dataset.rid); if (!r) return;
+  const yes = b.dataset.rdo === 'yes', due = it.querySelector('[data-rdue]').value, reply = it.querySelector('[data-rreply]').value.trim().slice(0, 140);
+  if (yes && !/^\d{4}-\d{2}-\d{2}$/.test(due)) { msg('Pick a new due date for the redo.'); return; }
+  it.querySelectorAll('button').forEach(x => { x.disabled = true; });
+  try {
+    await run(({ fs, db }) => fs.updateDoc(fs.doc(db, 'redo_requests', r.id), { status: yes ? 'yes' : 'no', reply, ...(yes ? { due } : {}), decided_at: fs.serverTimestamp() }));
+    msg(yes ? `Redo approved for ${r.name}, due ${fmtDay(due)}. It shows on their home page.` : `Redo declined for ${r.name}.`);
+    await loadRedos(); if (yes && S.view === 'grades') load();
+  } catch (err) { it.querySelectorAll('button').forEach(x => { x.disabled = false; }); msg(errText(err)); }
+});
 // Students' grades (2026-12-01): when an ended assignment's table is shown, each student's grade is also saved as
 // classes/<code>/grade_notes/<gid>_<sid> (gid from ../../assign-core.js, the same id My Report reads), so the student sees the
 // teacher's grade on their Assignments tab. Written again only when something changed (signature kept on this computer).
@@ -1254,7 +1314,7 @@ function render() {
   if (!ad) S.teacher = '';
   const tpg = ad && !!S.teacher;
   $('adminsum').hidden = !ad; $('adminacc').hidden = !ad || tpg;   // redesign: Upcoming and scheduled items live on Today
-  const gv = S.view === 'grades'; $('mkbar').hidden = !gv && !ts; if (gv) { gradePick(); renderGradeList(); }
+  const gv = S.view === 'grades'; $('mkbar').hidden = !gv && !ts; if (gv) { gradePick(); renderGradeList(); } renderRedos(gv);
   if (ts) $('gradelist').innerHTML = mergedList();
   $('gradelist').hidden = !gv && !ts; $('gradelist2').hidden = $('gradebar').hidden = !gv;
   if (gv) { $('aout').closest('label').hidden = !S.gradeA; if (S.gradeA) $('aout').value = aOut(S.classes.find(x => x.code === S.code), S.gradeA); }
@@ -1307,7 +1367,8 @@ async function load() {
       if (S.testsCode !== S.code) { try { if (PREVIEW) { SAMPLE = SAMPLE || sample(); S.tests = SAMPLE.testList; } else await loadTests(); S.testsCode = S.code; } catch (e) {} }   // the merged list shows tests too
       const c = S.classes.find(x => x.code === S.code), assignment = S.gradeA;
       const out = aOut(c, assignment);
-      rows = c ? (await loadGrades(c, assignment)).map(r => ({ ...r, points: ptsOf(r.grade, out) })) : [];
+      if (!PREVIEW && Date.now() - (S.redoAt || 0) > 60000) await loadRedos();
+      rows = c ? (await redoRows(c, assignment, await loadGrades(c, assignment))).map(r => ({ ...r, points: ptsOf(r.grade, out) })) : [];
       if (!PREVIEW && c && assignment && (assignment.ended_ms || assignment.end < ymd(new Date()))) saveNotes(c, assignment, rows, out).catch(e => console.warn('grade notes:', e && (e.code || e.message)));
     }
     else if (PREVIEW) {
@@ -2753,6 +2814,7 @@ async function signedIn(email) {
   if (hashView()) S.view = hashView();
   startSocial();
   await loadClasses();
+  loadRedos();
 }
 async function signOut() {
   try { const { auth, authMod } = await fbAuth(); await authMod.signOut(auth); } catch {}
@@ -2787,7 +2849,7 @@ const navKey = v => ({ scores: 'progress', tests: 'grades', assign: 'grades', ne
 const badgeOf = id => { const e = $(id); return e && !e.hidden ? (parseInt(e.textContent, 10) || 0) : 0; };
 function navCounts() {
   const p = Object.fromEntries(bellParts().map(x => [x[0], x[1]]));
-  return { social: (p.students || 0) + (p.messages || 0) + (p.board || 0), admin: badgeOf('rqcount'), feedback: badgeOf('fbcount') + (p.feedback || 0), students: p.students || 0, board: p.board || 0, messages: p.messages || 0 };
+  return { grades: S.redoN || 0, social: (p.students || 0) + (p.messages || 0) + (p.board || 0), admin: badgeOf('rqcount'), feedback: badgeOf('fbcount') + (p.feedback || 0), students: p.students || 0, board: p.board || 0, messages: p.messages || 0 };
 }
 function navRender() {
   if (!$('snav')) return;
