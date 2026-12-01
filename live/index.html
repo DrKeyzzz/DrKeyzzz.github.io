@@ -224,6 +224,11 @@ if (SCREEN) {
         <div class="row" style="align-items:baseline;gap:14px"><span class="sd-cd" style="font-size:72px">${who.length}</span><span style="font-size:28px">player${who.length === 1 ? '' : 's'} in · waiting for your teacher to press Begin</span></div>
         <div class="sd-lobby">${who.map(w => `<span class="sd-who">${w.n ? `<span class="av" data-avs="${esc(w.s)}"></span>${esc(w.n)}` : '🎭'}</span>`).join('')}</div></main>`; sdHeads(); return; }
     if (!L || !L.q) { app.innerHTML = `<main class="proj"><span class="label">Live Class</span><h1>Join at <span class="joincode">musictheoryacademy.org/live</span></h1><p class="muted" style="font-size:24px">Sign in on the home page with class code <b class="joincode">${esc(code)}</b>. Waiting for the first question…</p></main>`; return; }
+    if (L.sheet) {   // 📝 answer sheet (2026-12-01): only how many answered, then only the right letter (never the class's choices)
+      const n = new Set(P.ans.map(a => a.sid)).size, right = !L.open && L.reveal != null ? (L.opts || [])[L.reveal] : '';
+      app.innerHTML = `<main class="proj sd-fit" style="justify-content:center;align-items:center;text-align:center"><span class="label" style="font-size:22px">📝 ${esc(L.sheet.name || 'Answer sheet')}</span><h1 style="font-size:64px;margin:0">Question ${esc(String(L.sheet.i))}</h1>
+        ${right ? `<p style="font-size:40px;margin:0">The answer is</p><span class="sd-cd" style="font-size:180px;animation:none">${esc(right)}</span>` : `<p style="font-size:34px;margin:0">Answer on your computer: ${(L.opts || []).map(esc).join(' · ')}</p><p class="muted" style="font-size:28px;margin:0">${n} answered · you can change your answer</p>`}
+        <footer class="muted" style="font-size:22px">Join: <b>musictheoryacademy.org/live</b> · class code <b class="mono">${esc(code)}</b></footer></main>`; return; }
     if (L.game && L.type === 'mc') { app.innerHTML = sdProj(L); sdHeads(); return; }
     const A = latest(P.ans), s = left(L);
     const spot = (L.spot || []).map((x, i) => { const rx = P.reacts.filter(r => r.to === i);
@@ -456,8 +461,16 @@ function questionCard() {
   const tag = GQ ? `<span class="chip gold">From ${esc(GQ.name)}${GQ.pick ? '' : ' · ' + esc(LC.DIFFS[L.gen.d] || '')}</span>` : '';
   const after = GQ && right ? `<p class="${mine && mine.text === right ? 'sent' : 'locked'}" style="margin:0">${mine ? (mine.text === right ? '🎯 Right!' : `You picked ${esc(mine.text)}.`) : '⏰ No answer.'} The answer was <b>${esc(right)}</b>.</p>${starLine(liveStars(L))}
     <a class="btn" href="${GQ.url}" target="_blank" rel="noopener" style="align-self:flex-start">🎮 Practice this in ${esc(GQ.game || GQ.name)}</a>` : '';
-  return `<section class="card stack qhead"><div class="row between"><span class="label">${esc(TYPES[L.type] || '')}</span>${tag}</div>${s != null ? tbar(L, s, false) : ''}
-    <h2>${esc(L.q)}</h2>${LC.staffFor(L, 'me')}${after || input}${mine && !after ? `<p class="sent">✓ Sent: “${esc(mine.text)}”</p>` : ''}
+  // 📝 answer sheet (2026-12-01): ✓/✗ once the teacher shows the answer, and my running total for this sheet (on this device)
+  let shAfter = '', shTot = '';
+  if (L.sheet) {
+    ME.shm = ME.shm || {}; const m = ME.shm[L.sheet.id] || (ME.shm[L.sheet.id] = {});
+    if (right) { const ok = !!mine && mine.text === right; if (m[L.round] !== ok) { m[L.round] = ok; const ks = Object.keys(ME.shm); if (ks.length > 20) delete ME.shm[ks[0]]; saveMe(); }
+      shAfter = `<p class="${ok ? 'sent' : 'locked'}" style="margin:0;font-size:18px">${ok ? '✓ Right!' : mine ? `✗ You picked ${esc(mine.text)}.` : '✗ No answer.'} The answer was <b>${esc(right)}</b>.</p>`; }
+    const v = Object.values(m); if (v.length) shTot = `<span class="chip">Your sheet: ${v.filter(Boolean).length} right of ${v.length} marked</span>`;
+  }
+  return `<section class="card stack qhead"><div class="row between"><span class="label">${L.sheet ? '📝 Answer sheet' : esc(TYPES[L.type] || '')}</span>${tag}${shTot}</div>${s != null ? tbar(L, s, false) : ''}
+    <h2>${esc(L.q)}</h2>${LC.staffFor(L, 'me')}${shAfter || after || input}${mine && !after && !shAfter ? `<p class="sent">✓ ${L.sheet ? 'Saved' : 'Sent'}: “${esc(mine.text)}”${L.sheet && L.open ? ' (you can still change it)' : ''}</p>` : ''}
     <p class="dim small" style="margin:0">Only your teacher sees your answer.</p></section>`;
 }
 // ---------- Showdown on the phone (2026-11-17): tap one piano key (your first answer counts), then see how you did ----------

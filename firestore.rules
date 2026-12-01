@@ -1301,7 +1301,7 @@ service cloud.firestore {
       allow get: if true;
       allow list: if false;
       allow create, update: if ownsClass(code)
-        && request.resource.data.keys().hasOnly(['round', 'q', 'type', 'opts', 'skills', 'open', 'ends_at', 'spot', 'ks', 'clef', 'game', 'reveal', 'final', 'board', 'gen', 'show', 'places', 'cls', 'updated_at'])
+        && request.resource.data.keys().hasOnly(['round', 'q', 'type', 'opts', 'skills', 'open', 'ends_at', 'spot', 'ks', 'clef', 'game', 'reveal', 'final', 'board', 'gen', 'show', 'places', 'cls', 'sheet', 'updated_at'])
         && request.resource.data.round is string && request.resource.data.round.matches('^[A-Za-z0-9-]{1,40}$')
         && request.resource.data.q is string && request.resource.data.q.size() <= 200
         && request.resource.data.type in ['text', 'mc', 'yn', 'num', 'emoji', 'word']
@@ -1327,6 +1327,10 @@ service cloud.firestore {
         && (!('final' in request.resource.data) || request.resource.data.final is bool)
         && (!('reveal' in request.resource.data) || request.resource.data.reveal == null || (request.resource.data.reveal is int && request.resource.data.reveal >= 0 && request.resource.data.reveal <= 5))
         && (!('board' in request.resource.data) || (request.resource.data.board is list && request.resource.data.board.size() <= 5))
+        // sheet = 📝 answer sheet (2026-12-01): { id, name (≤60), i (question number) }
+        && (!('sheet' in request.resource.data) || (request.resource.data.sheet is map && request.resource.data.sheet.keys().hasOnly(['id', 'name', 'i'])
+            && request.resource.data.sheet.id is string && request.resource.data.sheet.id.size() <= 40 && request.resource.data.sheet.name is string && request.resource.data.sheet.name.size() <= 60
+            && request.resource.data.sheet.i is int && request.resource.data.sheet.i >= 1 && request.resource.data.sheet.i <= 999))
         // cls = Class Star won today (2026-11-19): { id, pct }; every student who answered today gets +2 ★ once
         && (!('cls' in request.resource.data) || (request.resource.data.cls is map && request.resource.data.cls.keys().hasOnly(['id', 'pct'])
             && request.resource.data.cls.id is string && request.resource.data.cls.id.size() <= 40 && request.resource.data.cls.pct is int && request.resource.data.cls.pct >= 0 && request.resource.data.cls.pct <= 100))

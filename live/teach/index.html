@@ -287,7 +287,7 @@ function custDrawer() {
 function startCard() {
   const p = gpick(), G = qgame(p.g);
   return `<section class="card stack startq" aria-label="Start a question">
-    <div class="row between"><h2 style="margin:0">📚 Question bank</h2><span class="grow"></span><button class="btn sm ${p.mixOn ? 'pri' : ''}" type="button" data-act="mixtog" aria-pressed="${p.mixOn}" title="Ask questions from several games, picked at random">🎲 Mix games${p.mixOn ? ': on' : ''}</button>${S.startOpen ? '<button class="btn sm" type="button" data-act="startClose">Close</button>' : ''}</div>
+    <div class="row between"><h2 style="margin:0">📚 Question bank</h2><span class="grow"></span><button class="btn sm ${p.mixOn ? 'pri' : ''}" type="button" data-act="mixtog" aria-pressed="${p.mixOn}" title="Ask questions from several games, picked at random">🎲 Mix games${p.mixOn ? ': on' : ''}</button><button class="btn sm" type="button" data-act="shsetup" title="A blank answer sheet: no timer, students answer A-D and can change it, only you see answers">📝 Answer sheet</button>${S.startOpen ? '<button class="btn sm" type="button" data-act="startClose">Close</button>' : ''}</div>
     <div class="gtiles" role="group" aria-label="Game">${QGAMES.map(g => `<button type="button" class="gtile" data-act="ggame" data-v="${g.id}" aria-pressed="${p.mixOn ? p.mix.includes(g.id) : g.id === p.g}"><b>${esc(g.name)}</b><small>${esc(g.what)}</small></button>`).join('')}</div>
     ${p.mixOn ? `<p class="small" style="margin:0"><b>Mix:</b> tap the games to mix (${p.mix.length} picked). Each question comes from one of them at random. The level below is for every game; Scale Quest and Key signatures use your saved keys.</p>` : ''}
     ${G.pick && !p.mixOn ? kPanel(p) : `<div class="diffs" role="group" aria-label="Difficulty">${Object.entries(DIFFS).map(([k, v]) => `<button type="button" class="diff d-${k}" data-act="gdiff" data-v="${k}" aria-pressed="${p.d === k}">${v}<small>${k === 'warmup' ? 'Get everyone in' : k === 'challenge' ? 'Solid practice' : 'Really hard'}</small></button>`).join('')}</div>`}
@@ -468,7 +468,7 @@ function watchAnswers() {
 // before the game never holds up the auto-lock (David 2026-11-18). Otherwise: everyone seen in the last 50 minutes.
 const room = () => { const A = AUTO(), s = new Set(A && Array.isArray(A.players) ? A.players : S.pulses.filter(x => Date.now() - (x.at || 0) < 50 * 60e3).map(x => x.sid)); S.ans.forEach(a => s.add(a.sid)); return s; };
 function autoLock() {
-  const L = S.live; if (!L || !L.open || !(L.type === 'mc' || L.type === 'yn') || start.autoL === L.round) return;
+  const L = S.live; if (!L || !L.open || L.sheet || !(L.type === 'mc' || L.type === 'yn') || start.autoL === L.round) return;   // an answer sheet never locks by itself
   const R = room(), got = new Set(S.ans.map(a => a.sid)); if (R.size < 1 || [...R].some(s => !got.has(s))) return;
   start.autoL = L.round;
   setTimeout(() => { const M = S.live; if (!M || M.round !== L.round || !M.open) return; toast('Everyone answered: locked and revealed.'); if (M.game) gameLock(M); else upd({ open: false, ends_at: null, reveal: revealIdx(M) }); }, 1200);
@@ -486,14 +486,76 @@ function headCard() {
       <span class="muted small">Students open <b>musictheoryacademy.org/live</b> signed in with code <b class="mono">${esc(S.code)}</b> · ${recent().length} joined</span></div>
     <div class="row"><button class="btn ${G().on ? 'pri' : ''}" type="button" data-act="game" aria-pressed="${G().on}" title="Showdown: right and fast answers score points; the top 5 show on the projector">🏁 Showdown: ${G().on ? 'On' : 'Off'}</button>${AUTO() && S.live && S.live.q ? `<span class="chip gold" style="align-self:center">🏁 Question ${AUTO().i}${AUTO().n ? ' of ' + AUTO().n : ''}</span>` : ''}<button class="btn ${S.lead ? 'pri' : ''}" type="button" data-act="lead">🎓 ${S.lead ? 'Student leading' : 'Let a student lead'}</button><a class="btn" href="${scr}" target="_blank" rel="noopener">📽 Open projector</a>${clsChip()}${S.confirm === 'fresh' ? '<button class="btn warn" type="button" data-act="fresh" title="Clears the screen, Showdown scores, I\'m lost and private questions (Questions asked stays)">Yes, clear all</button><button class="btn" type="button" data-act="confirm" data-v="fresh">Cancel</button>' : '<button class="btn" type="button" data-act="confirm" data-v="fresh" title="Clear for a new class: screen, Showdown scores, I\'m lost, private questions. Questions asked stays.">🧹 Clear all</button>'}${PREVIEW ? `<a class="btn" href="../?preview=1" target="_blank" rel="noopener">👀 Student view</a>` : ''}</div></section>`;
 }
+// ---------- 📝 Answer sheet (2026-12-01, David 'go with your picks'; spec: Claude outputs/live-answer-sheet-spec.md) ----------
+// A digital bubble sheet: the questions are on the board, students answer A-D (or A-E), no timer, they can change answers, only the teacher sees them.
+// Open-ended: Next adds Question 1, 2, 3 ...; Back reopens an earlier one. Mark the right letter privately, or Show the class (✓/✗ on their screens).
+// Kept on this computer per class: localStorage mtg_live_sheet_v1:<code> = { id, name, ch, qs: [{ i, round, key, shown }], ans: { round: { sid: { n, t, ids } } } }
+const SHK = () => 'mtg_live_sheet_v1:' + S.code;
+function SH() { if (!S.sh || S.sh.code !== S.code) { let o = null; try { o = JSON.parse(localStorage.getItem(SHK()) || 'null'); } catch {} S.sh = o && o.qs ? { ...o, code: S.code } : { code: S.code, id: '', name: '', ch: 4, qs: [], ans: {} }; } return S.sh; }
+const saveSH = () => { try { localStorage.setItem(SHK(), JSON.stringify(S.sh)); } catch {} };
+const LET = n => 'ABCDE'.slice(0, n).split('');
+const shQ = round => SH().qs.find(x => x.round === round);
+function sheetSetupCard() {
+  const h = SH();
+  return `<section class="card stack"><div class="row between"><h2 style="margin:0">📝 Answer sheet</h2><button class="btn sm" type="button" data-act="shcancel">Cancel</button></div>
+    <p class="muted" style="margin:0">Put the questions on your board. Students answer each one here (no timer, they can change it); only you see their answers. Press Next for each new question, End when you're done.</p>
+    <label class="f" for="shname">Name (optional)<input id="shname" maxlength="60" placeholder="AP Practice Set 3" value="${esc(h.name || '')}"></label>
+    <div class="row"><span class="label">Choices</span><span class="seg">${[[4, 'A–D'], [5, 'A–E']].map(([v, l]) => `<button type="button" data-act="shch" data-v="${v}" aria-pressed="${(h.ch || 4) === v}">${l}</button>`).join('')}</span></div>
+    ${h.qs.length ? `<p class="small" style="margin:0">You have a sheet with ${h.qs.length} question${h.qs.length === 1 ? '' : 's'}. <b>Continue</b> keeps it; <b>Start new</b> begins a fresh one (the old results stay in its CSV only if you download it first).</p>
+      <div class="row"><button class="btn pri go" type="button" data-act="shcont" style="flex:1">▶ Continue (Question ${h.qs.length + 1})</button><button class="btn" type="button" data-act="shnew">Start new</button></div>`
+      : '<button class="btn pri go" type="button" data-act="shnew">▶ Start: Question 1</button>'}</section>`;
+}
+async function sheetOpen(i) {   // post (or reopen) question i of the sheet
+  const h = SH(); let x = h.qs.find(y => y.i === i);
+  const round = x ? x.round : LC.roundId();
+  if (!x) { x = { i, round, key: null, shown: false }; h.qs.push(x); }
+  const opts = LET(h.ch || 4), q = (h.name ? h.name + ' · ' : '') + 'Question ' + i;
+  const d = { round, q, type: 'mc', opts, skills: [], open: !x.shown, ends_at: null, spot: [], sheet: { id: h.id, name: (h.name || '').slice(0, 60), i }, updated_at: NOW };
+  if (x.shown && x.key != null) d.reveal = x.key;
+  try { await db.set(livePath(), d); } catch (e) { S.err = ERR(e); draw(); return; }
+  try { localStorage.setItem(TK(), JSON.stringify({ round, correct: x.key != null ? opts[x.key] : '', why: {} })); } catch {}
+  if (!asked().some(a => a.round === round)) saveAsked([...asked(), { round, q, type: 'mc', opts, correct: '', ks: null, clef: null, gen: null, at: Date.now() }]);
+  saveSH(); S.shSetup = false; S.startOpen = false; S.err = ''; draw();
+}
+function sheetSnap() {   // keep each student's latest answer per sheet question (for the grid, the CSV and the Clear buttons)
+  const L = S.live; if (!L || !L.sheet) return; const h = SH(), m = {};
+  S.ans.slice().sort((a, b) => (a.at || 0) - (b.at || 0)).forEach(a => { const r = m[a.sid] || (m[a.sid] = { n: a.name, t: '', ids: [] }); r.t = a.text; r.n = a.name; r.ids.push(a.id); });
+  const k = JSON.stringify(m); if (k === S.shSnapK) return; S.shSnapK = k; h.ans[L.round] = m; saveSH();
+}
+function sheetControls(L) {
+  const h = SH(), x = shQ(L.round) || { i: L.sheet.i, key: null }, opts = L.opts || [], A = latest(S.ans), cnt = opts.map(o => A.filter(a => a.text === o).length);
+  const last = Math.max(0, ...h.qs.map(y => y.i));
+  return `<div class="stack" style="gap:8px">
+    <div class="row" style="gap:6px;align-items:center"><span class="label">Right answer</span>${opts.map((o, k) => `<button type="button" class="btn sm ${x.key === k ? 'pri' : ''}" data-act="shkey" data-v="${k}" title="Mark ${o} as the right answer (only you see it until you show the class)">${o}<small class="dim" style="margin-left:4px">${cnt[k]}</small></button>`).join('')}
+      ${x.key != null ? (x.shown ? '<button class="btn sm" type="button" data-act="shhide" title="Take the answer off their screens and let them answer again">🔓 Reopen</button>' : '<button class="btn sm pri" type="button" data-act="shshow" title="Close answers and show ✓/✗ on each student\'s screen">👁 Show the class</button>') : '<span class="dim small">tap the right letter when you\'re ready (the small numbers are how many picked it; only you see them)</span>'}</div>
+    <div class="gbtns"><button class="btn big" type="button" data-act="shback" ${x.i <= 1 ? 'disabled' : ''}>◀ Back</button><button class="btn big pri" type="button" data-act="shnext">${x.i < last ? 'Question ' + (x.i + 1) + ' ▶' : 'Next question ▶'}</button>
+      ${S.confirm === 'shend' ? '<button class="btn big warn" type="button" data-act="shend">End the sheet?</button>' : '<button class="btn big" type="button" data-act="confirm" data-v="shend">⏹ End</button>'}</div>
+    <div class="row" style="gap:6px">${S.confirm === 'shclrq' ? '<button class="btn sm warn" type="button" data-act="shclrq">Clear everyone\'s answer to this question?</button>' : '<button class="btn sm" type="button" data-act="confirm" data-v="shclrq">Clear this question</button>'}
+      ${S.confirm === 'shclrall' ? '<button class="btn sm warn" type="button" data-act="shclrall">Clear the whole sheet (all answers)?</button>' : '<button class="btn sm" type="button" data-act="confirm" data-v="shclrall">Clear the whole sheet</button>'}</div></div>`;
+}
+function sheetGrid() {
+  const h = SH(), qs = h.qs.slice().sort((a, b) => a.i - b.i); if (!qs.length) return '';
+  const who = {}; qs.forEach(x => Object.entries(h.ans[x.round] || {}).forEach(([sid, a]) => { who[sid] = who[sid] || a.n; }));
+  const sids = Object.keys(who).sort((a, b) => who[a].localeCompare(who[b]));
+  const opt = x => LET(h.ch || 4), cell = (x, sid) => { const a = (h.ans[x.round] || {})[sid]; if (!a) return '<td class="dim">–</td>'; const k = x.key != null ? opt(x)[x.key] : null; return `<td style="text-align:center;font-weight:800;${k ? (a.t === k ? 'color:#5cf0a0' : 'color:#ff8a9a') : ''}">${esc(a.t)}</td>`; };
+  const marked = qs.filter(x => x.key != null);
+  const tot = sid => marked.filter(x => ((h.ans[x.round] || {})[sid] || {}).t === opt(x)[x.key]).length;
+  const pct = x => { if (x.key == null) return '–'; const v = Object.values(h.ans[x.round] || {}); return v.length ? Math.round(100 * v.filter(a => a.t === opt(x)[x.key]).length / v.length) + '%' : '–'; };
+  const nm = (sid, i) => S.curtain ? 'Student ' + (i + 1) : who[sid];
+  return `<section class="card stack"><div class="row between"><h3 style="margin:0">📝 ${esc(h.name || 'Answer sheet')} · ${qs.length} question${qs.length === 1 ? '' : 's'}</h3><div class="row"><button class="btn sm" type="button" data-act="shcsv">Download CSV</button>${S.live && S.live.sheet ? '' : '<button class="btn sm" type="button" data-act="shsetup">Continue / new</button>'}</div></div>
+    ${sids.length ? `<div style="overflow:auto;max-height:260px"><table class="shgrid" style="border-collapse:collapse;width:100%;font-size:14px"><thead><tr><th style="text-align:left">Student</th>${qs.map(x => `<th title="${x.key != null ? 'Right answer ' + opt(x)[x.key] : 'Not marked yet'}">Q${x.i}${x.key != null ? '<br><small style="color:#ffc85c">' + opt(x)[x.key] + '</small>' : ''}</th>`).join('')}<th>Right</th><th></th></tr></thead>
+      <tbody>${sids.map((sid, i) => `<tr><td>${esc(nm(sid, i))}</td>${qs.map(x => cell(x, sid)).join('')}<td style="text-align:center"><b>${tot(sid)}</b>/${marked.length}</td><td>${S.confirm === 'shclr:' + sid ? `<button class="btn sm warn" type="button" data-act="shclr1" data-sid="${esc(sid)}">Clear?</button>` : `<button class="btn sm" type="button" data-act="confirm" data-v="shclr:${esc(sid)}" title="Clear this student's answers on the whole sheet">✕</button>`}</td></tr>`).join('')}
+      <tr><td class="dim">% right</td>${qs.map(x => `<td class="dim" style="text-align:center">${pct(x)}</td>`).join('')}<td></td><td></td></tr></tbody></table></div>` : '<p class="muted small" style="margin:0">Answers show up here as students pick them.</p>'}</section>`;
+}
+async function shDel(ids) { for (const id of ids) { try { await db.del('bc_answers/' + id); } catch {} } }
 function roundCard() {
   const L = S.live, A = latest(S.ans), n = recent().length, s = left(L);
   return `<section class="card stack qhead">
-    <div class="row between"><span class="label">${esc(TYPES[L.type] || '')}</span><div class="row">${s != null ? `<span class="chip gold">⏱ <span class="mono" id="cd">${clock(s)}</span></span>` : ''}<span class="chip ${L.open ? 'ok' : 'no'}">${L.open ? 'Open' : 'Locked'}</span></div></div>
+    <div class="row between"><span class="label">${L.sheet ? '📝 Answer sheet · no timer, students can change answers' : esc(TYPES[L.type] || '')}</span><div class="row">${s != null ? `<span class="chip gold">⏱ <span class="mono" id="cd">${clock(s)}</span></span>` : ''}<span class="chip ${L.open ? 'ok' : 'no'}">${L.open ? 'Open' : 'Locked'}</span></div></div>
     <h2>${esc(L.q)}</h2>${LC.staffFor(L, 'teach')}
     ${L.type === 'mc' ? `<div class="row">${(L.opts || []).map((o, i) => { const ok = !S.hideAns && o === correct(); return `<span class="chip ${ok ? 'ok' : ''}"${ok ? ' title="The right answer (only on your screen)"' : ''}>${ok ? '✓ ' : ''}${i + 1}. ${esc(o)}</span>`; }).join('')}${correct() ? `<button class="btn sm" type="button" data-act="hideans" title="${S.hideAns ? 'Mark the right answer' : 'Hide the answer (if your screen is on the projector)'}">${S.hideAns ? '👁 Show answer' : '🙈 Hide'}</button>` : ''}</div>` : ''}
-    <div class="row"><b class="mono">${A.length} of ${room().size || '–'}</b><span class="muted">answered${L.open && (L.type === 'mc' || L.type === 'yn') ? ' · locks by itself when everyone is in' : ''}</span><div class="meter" style="flex:1;min-width:120px"><i style="width:${room().size ? Math.min(100, 100 * A.length / room().size) : 0}%"></i></div></div>
-    ${L.gen ? gameControls(L) : `<div class="row">
+    <div class="row"><b class="mono">${A.length} of ${room().size || '–'}</b><span class="muted">answered${L.open && !L.sheet && (L.type === 'mc' || L.type === 'yn') ? ' · locks by itself when everyone is in' : ''}</span><div class="meter" style="flex:1;min-width:120px"><i style="width:${room().size ? Math.min(100, 100 * A.length / room().size) : 0}%"></i></div></div>
+    ${L.gen ? gameControls(L) : L.sheet ? sheetControls(L) : `<div class="row">
       <button class="btn ${L.open ? 'pri' : ''}" type="button" data-act="lock" title="${L.open ? 'Stop answers and show the results and the correct answer on the class screen' : 'Let students answer again'}">${L.open ? '👁 Lock &amp; reveal' : '🔓 Unlock answers'}</button>
       <button class="btn" type="button" data-act="timer" data-v="15">⏱ 15s</button><button class="btn" type="button" data-act="timer" data-v="30">30s</button><button class="btn" type="button" data-act="timer" data-v="60">1 min</button><button class="btn" type="button" data-act="timer" data-v="120">2 min</button>
       ${(L.spot || []).length ? '<button class="btn" type="button" data-act="spotClear">Clear spotlight</button>' : ''}
@@ -694,11 +756,12 @@ function ksMaker() {
 }
 function draw() {
   if (!S.code) return;
+  try { sheetSnap(); } catch {}
   setTimeout(() => { if (!S.jumpAt || Date.now() - S.jumpAt > 5000 || !S.live || S.live.round === S.jumpFrom) return; S.jumpAt = 0; const h = document.querySelector('.qhead'); if (h && h.getBoundingClientRect().top < 0) h.scrollIntoView({ block: 'start' }); }, 0);
   const a = document.activeElement, keep = a && a.id ? { id: a.id, s: a.selectionStart, e: a.selectionEnd } : null;
   const L = S.live && S.live.q ? S.live : null;
   app.innerHTML = shell(`${headCard()}${leadCard()}<p class="msg" role="alert">${esc(S.err)}</p>
-    <div class="cols"><div class="stack">${LC.isLobby(S.live) ? lobbyCard() : !L || S.startOpen ? startCard() : ''}${L ? roundCard() + resultsCard() + answersCard() : ''}</div>
+    <div class="cols"><div class="stack">${LC.isLobby(S.live) ? lobbyCard() : S.shSetup ? sheetSetupCard() : !L || S.startOpen ? startCard() : ''}${L ? roundCard() + (L.sheet ? sheetGrid() : resultsCard() + answersCard()) : SH().qs.length && !S.shSetup ? sheetGrid() : ''}</div>
     <aside class="stack">${LC.isLobby(S.live) ? '' : `<section class="card stack" id="live-roster">${rosterHtml()}</section>`}${composerCard()}${askedCard()}${pulseCard()}${inboxCard()}</aside></div>`);
   if (keep && $(keep.id)) { const el = $(keep.id); el.focus(); try { if (keep.s != null) el.setSelectionRange(keep.s, keep.e); } catch {} }
   if (EMBED) try { parent.postMessage({ mtgLiveHeight: document.documentElement.scrollHeight }, location.origin); } catch {}
@@ -808,6 +871,29 @@ app.addEventListener('click', async e => {
   if (act === 'nudgex') { S.nudge = null; draw(); return; }
   if (act === 'nudgesend') { const n = S.nudge, text = ($('nudgetxt') ? $('nudgetxt').value : '').trim().slice(0, 140); if (!n || !text) return;   // a short note to a student who hasn't answered (2026-11-20)
     try { await db.set('bc_note/' + n.id, { class_code: S.code, owner: S.email, text, at: NOW }); toast('✉ Sent to ' + n.name.replace(/\.$/, '') + '.'); S.nudge = null; } catch (e) { S.err = ERR(e); } draw(); return; }
+  if (act === 'shsetup') { S.shSetup = true; S.startOpen = false; draw(); setTimeout(() => { const i = $('shname'); if (i) i.focus(); }, 30); return; }
+  if (act === 'shcancel') { S.shSetup = false; draw(); return; }
+  if (act === 'shch') { SH().ch = Number(t.dataset.v); saveSH(); draw(); return; }
+  if (act === 'shnew' || act === 'shcont') { const h = SH(), nm = ($('shname') ? $('shname').value : h.name || '').trim().slice(0, 60);
+    if (act === 'shnew') { S.sh = { code: S.code, id: LC.roundId(), name: nm, ch: h.ch || 4, qs: [], ans: {} }; } else { h.name = nm; if (!h.id) h.id = LC.roundId(); }
+    saveSH(); if (G().on) { G().on = false; saveG(); } return sheetOpen(SH().qs.length + 1); }
+  if (act === 'shnext') { const x = shQ(L.round); return sheetOpen((x ? x.i : 0) + 1); }
+  if (act === 'shback') { const x = shQ(L.round); if (x && x.i > 1) return sheetOpen(x.i - 1); return; }
+  if (act === 'shkey') { const x = shQ(L.round); if (!x) return; const k = Number(t.dataset.v); x.key = x.key === k ? null : k; saveSH();
+    try { localStorage.setItem(TK(), JSON.stringify({ round: L.round, correct: x.key != null ? (L.opts || [])[x.key] : '', why: {} })); } catch {}
+    if (x.shown) { if (x.key == null) { x.shown = false; saveSH(); return upd({ open: true, reveal: null }); } return upd({ reveal: x.key }); }
+    draw(); return; }
+  if (act === 'shshow') { const x = shQ(L.round); if (!x || x.key == null) return; x.shown = true; saveSH(); return upd({ open: false, reveal: x.key }); }
+  if (act === 'shhide') { const x = shQ(L.round); if (x) { x.shown = false; saveSH(); } return upd({ open: true, reveal: null }); }
+  if (act === 'shend') { S.confirm = ''; return db.del(livePath()).catch(er => { S.err = ERR(er); draw(); }); }
+  if (act === 'shclrq') { S.confirm = ''; const h = SH(), m = h.ans[L.round] || {}; await shDel([].concat(...Object.values(m).map(a => a.ids || []), S.ans.map(a => a.id))); h.ans[L.round] = {}; S.shSnapK = ''; saveSH(); toast('Cleared this question.'); draw(); return; }
+  if (act === 'shclrall') { S.confirm = ''; const h = SH(); for (const m of Object.values(h.ans)) await shDel([].concat(...Object.values(m).map(a => a.ids || []))); h.ans = {}; h.qs.forEach(x => { x.key = null; x.shown = false; }); S.shSnapK = ''; saveSH(); toast('The whole sheet is cleared.'); if (L && L.sheet) return sheetOpen(1); draw(); return; }
+  if (act === 'shclr1') { S.confirm = ''; const h = SH(), sid = t.dataset.sid; for (const m of Object.values(h.ans)) { if (m[sid]) { await shDel(m[sid].ids || []); delete m[sid]; } } S.shSnapK = ''; saveSH(); draw(); return; }
+  if (act === 'shcsv') { const h = SH(), qs = h.qs.slice().sort((a, b) => a.i - b.i), who = {}; qs.forEach(x => Object.entries(h.ans[x.round] || {}).forEach(([sid, a]) => { who[sid] = who[sid] || a.n; }));
+    const key = x => x.key != null ? LET(h.ch || 4)[x.key] : '', rows = [['Student', ...qs.map(x => 'Q' + x.i), 'Right', 'Marked'], ['Answer key', ...qs.map(key), '', '']]
+      .concat(Object.keys(who).sort((a, b) => who[a].localeCompare(who[b])).map(sid => { const r = qs.map(x => ((h.ans[x.round] || {})[sid] || {}).t || ''); const mk = qs.filter(x => x.key != null); return [who[sid], ...r, mk.filter(x => ((h.ans[x.round] || {})[sid] || {}).t === key(x)).length, mk.length]; }));
+    const txt = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), u = URL.createObjectURL(new Blob([txt], { type: 'text/csv' })), a = document.createElement('a');
+    a.href = u; a.download = `answer-sheet-${(h.name || S.code).replace(/[^A-Za-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); return; }
   if (act === 'gdiff') { const p = gpick(); p.d = t.dataset.v; savePick(p); if (S.cust) S.cust.sample = null; draw(); return; }
   if (act === 'go') { S.cust = null; return goGame(false); }
   if (act === 'lead') { if (S.lead) return stopLead(); return startLead(); }
