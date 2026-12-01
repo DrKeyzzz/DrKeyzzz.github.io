@@ -356,6 +356,7 @@ html[data-skin="day"] .newbar { box-shadow: 0 10px 24px -14px rgba(23, 35, 58, .
 .asg ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
 .asg li{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
 .asg-go{font-weight:700;font-size:14px;padding:7px 12px;border-radius:999px;border:1px solid currentColor;text-decoration:none;color:inherit;white-space:nowrap}
+.asg-rd{margin:10px 0 0}.asg-rd.ok{color:#2fbf71}.asg-rd.no{opacity:.85}
 .asg-grade{margin-top:10px;font-size:18px}
 </style>
 </head>
@@ -1048,20 +1049,56 @@ async function boot() {
         try { const d = await wait(fs.getDoc(fs.doc(db, 'classes', code, 'grade_notes', g + '_' + sid))); notes[g] = d.exists() ? d.data() : { miss: today }; } catch {}
       }));
       try { localStorage.setItem(NK, JSON.stringify(notes)); } catch {}
+      // redo requests (step B): kept on this device (mtg_redo_v1:<sid>, gid -> {id, code, status, due, reply, a, t}); one still waiting is re-read every 10 minutes
+      const RK = 'mtg_redo_v1:' + sid, redo = load(RK) || {};
+      await Promise.all(Object.keys(redo).filter(g => redo[g].code === code && redo[g].status !== 'no' && Date.now() - (redo[g].t || 0) > 6e5).map(async g => {
+        try { const d = await wait(fs.getDoc(fs.doc(db, 'redo_requests', redo[g].id))); if (d.exists()) { const x = d.data(); Object.assign(redo[g], { status: x.status, due: x.due || '', reply: x.reply || '', t: Date.now() }); } } catch {}
+      }));
+      try { localStorage.setItem(RK, JSON.stringify(redo)); } catch {}
+      ASG_CTX = { code, owner: (c && c.ownerEmail) || '', sid, name: displayName(p), map: {} };
       const nice = d => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-      const card = a => {
-        const o = A.out(c, a), counts = a.tasks.map(t => A.done(days, a, t)), note = notes[A.gid(a)], off = note && note.grade != null;
-        const pct = off ? note.grade : A.grade(counts, a), isEnd = ended(a), up = a.start > today;
-        const st = up ? ['Starts ' + nice(a.start), 'up'] : !isEnd ? [pct >= 100 ? 'Done ✓' : a.end === A.OPEN_END ? 'No due date' : 'Due ' + nice(a.end), pct >= 100 ? 'ok' : 'now']
-          : pct >= 100 ? ['Done ✓', 'ok'] : pct > 0 ? ['Ended ' + nice(a.ended_ms ? dayKey(new Date(a.ended_ms)) : a.end), 'end'] : ['Missed', 'miss'];
+      const card = a0 => {
+        const g0 = A.gid(a0), R = redo[g0] && redo[g0].code === code ? redo[g0] : null, again = R && R.status === 'yes' && R.due;
+        const a = again ? { ...a0, end: R.due, ended_ms: 0 } : a0;   // an approved redo: this student's assignment runs to the new due date (the count only grows, so the better try counts)
+        const o = A.out(c, a0), counts = a.tasks.map(t => A.done(days, a, t)), note = notes[g0], live = again && R.due >= today, off = !live && note && note.grade != null;
+        const pct = off ? Math.max(note.grade, again ? A.grade(counts, a) : 0) : A.grade(counts, a), isEnd = !live && ended(a0), up = a.start > today;
+        ASG_CTX.map[g0] = { a: a0, title: a0.tasks.map(t => A.title(t)).join(' · ').slice(0, 160) };
+        const st = up ? ['Starts ' + nice(a.start), 'up'] : live ? [pct >= 100 ? 'Redo done ✓' : 'Redo · Due ' + nice(R.due), pct >= 100 ? 'ok' : 'now'] : !isEnd ? [pct >= 100 ? 'Done ✓' : a.end === A.OPEN_END ? 'No due date' : 'Due ' + nice(a.end), pct >= 100 ? 'ok' : 'now']
+          : pct >= 100 ? ['Done ✓', 'ok'] : pct > 0 ? ['Ended ' + nice(a0.ended_ms ? dayKey(new Date(a0.ended_ms)) : a0.end), 'end'] : ['Missed', 'miss'];
+        const rd = !isEnd || pct >= 100 ? (R && R.status === 'yes' ? '<p class="asg-rd ok">✅ Your teacher said yes to a redo.</p>' : '')
+          : !R ? `<div class="asg-rd"><button type="button" class="asg-go" data-redo="${g0}">🙋 Ask for a redo</button></div>`
+          : R.status === 'asked' ? '<p class="asg-rd">🙋 Redo requested. Waiting for your teacher.</p>'
+          : R.status === 'no' ? `<p class="asg-rd no">Redo not this time${R.reply ? ': “' + esc(R.reply) + '”' : '.'}</p>` : '';
         const tasks = a.tasks.map((t, i) => { const n = off && Array.isArray(note.done) && note.done[i] != null ? note.done[i] : counts[i], u = A.link(t);
           return `<li><span>${esc(A.title(t))}<br><span class="sub">${esc(Math.min(n, 9999))} of ${esc(t.goal)} ${esc(A.unit(t))}</span></span>${u ? `<a class="asg-go" href="${esc(u)}">▶ ${up ? 'Try it' : 'Practice again'}</a>` : ''}</li>`; }).join('');
         const g = up ? '' : `<div class="asg-grade"><b>${A.pts(pct, o)}/${o}</b> <span class="sub">(${pct}%) ${off ? 'from your teacher' : isEnd ? 'not final yet' : 'so far'}</span></div>`;
-        return `<article class="asg ${st[1]}"><header><span class="asg-st">${esc(st[0])}</span><span class="sub">${esc(nice(a.start))}${a.end !== a.start && a.end !== A.OPEN_END ? ' – ' + esc(nice(a.end)) : ''}</span></header><ul>${tasks}</ul>${g}</article>`;
+        return `<article class="asg ${st[1]}"><header><span class="asg-st">${esc(st[0])}</span><span class="sub">${esc(nice(a.start))}${a.end !== a.start && a.end !== A.OPEN_END ? ' – ' + esc(nice(a.end)) : ''}</span></header><ul>${tasks}</ul>${g}${rd}</article>`;
       };
       return box(`<p class="sub">From ${esc(c.name || code)}. ▶ Practice again opens the game with the same settings; it doesn't change a grade that's already final.</p><div class="asgs">${L.slice(0, 40).map(card).join('')}</div>`);
     } catch { return box("<p class=\"sub\">Couldn't load your assignments. Check your internet connection and open this tab again.</p>"); }
   }
+  // Ask for a redo: one tap opens a short note box; Send creates redo_requests/<code>_<gid>_<sid> (once per assignment)
+  let ASG_CTX = null;
+  $('panel').addEventListener('click', async e => {
+    const ask = e.target.closest('[data-redo]'), send = e.target.closest('[data-redosend]'), no = e.target.closest('[data-redocancel]');
+    if (ask && ASG_CTX) { ask.parentElement.innerHTML = `<label class="sub" style="display:block;margin-bottom:6px">Tell your teacher why (optional)</label><textarea maxlength="140" rows="2" style="width:100%;box-sizing:border-box;border-radius:10px;padding:8px;font:inherit" placeholder="For example: I was absent that week"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="asg-go" data-redosend="${esc(ask.dataset.redo)}">Send request</button><button type="button" class="asg-go" data-redocancel="1">Cancel</button></div>`; return; }
+    if (no) { $('tab-assign').click(); return; }
+    if (!send || !ASG_CTX || send.disabled) return;
+    const g = send.dataset.redosend, x = ASG_CTX.map[g], box = send.closest('.asg-rd'), note = (box.querySelector('textarea').value || '').trim().slice(0, 140);
+    if (!x) return;
+    send.disabled = true; send.textContent = 'Sending…';
+    const id = `${ASG_CTX.code}_${g}_${ASG_CTX.sid}`, RK = 'mtg_redo_v1:' + ASG_CTX.sid, redo = load(RK) || {};
+    try {
+      const { fs, db } = await fb();
+      await wait(fs.setDoc(fs.doc(db, 'redo_requests', id), { class_code: ASG_CTX.code, owner: ASG_CTX.owner, sid: ASG_CTX.sid, name: ASG_CTX.name.slice(0, 24), gid: g, title: x.title, note, status: 'asked', created_at: fs.serverTimestamp() }));
+      redo[g] = { id, code: ASG_CTX.code, status: 'asked', due: '', reply: '', a: x.a, t: Date.now() };
+    } catch (err) {
+      if (!(err && err.code === 'permission-denied')) { send.disabled = false; send.textContent = 'Try again'; return; }
+      redo[g] = { id, code: ASG_CTX.code, status: 'asked', due: '', reply: '', a: x.a, t: 0 };   // already asked (another computer): read its answer next time
+    }
+    try { localStorage.setItem(RK, JSON.stringify(redo)); } catch {}
+    $('tab-assign').click();
+  });
   const tabs = [{ id: 'all', name: 'All games', acc: GOLD_ACC }].concat(GAMES, [{ id: 'time', name: 'Practice time', acc: DAYSKIN ? '#0f7a70' : '#7ff0e0' }, { id: 'tests', name: 'Tests', acc: '#ff5d6c' }, { id: 'assign', name: 'Assignments', acc: '#ffd34d' }]);
   let current = 0;
   // My Report redesign (2026-11-16, David): four tabs instead of eleven. "Games" shows one tile per game; a tile opens that game's details.

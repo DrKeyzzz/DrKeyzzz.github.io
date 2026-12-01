@@ -152,6 +152,33 @@ service cloud.firestore {
       allow delete: if ownsClass(code);
     }
 
+    // Redo requests (2026-12-01): redo_requests/<class code>_<gid>_<sid>. A student asks once per ended assignment (My Report);
+    // the class's teacher approves (with a new due date for that student) or declines (with an optional reply).
+    match /redo_requests/{id} {
+      allow get: if true;
+      allow list: if isAdmin() || (isTeacher() && resource.data.owner == request.auth.token.email);
+      allow create: if request.resource.data.keys().hasOnly(['class_code', 'owner', 'sid', 'name', 'gid', 'title', 'note', 'status', 'created_at'])
+        && request.resource.data.status == 'asked'
+        && request.resource.data.sid is string && request.resource.data.sid.matches('^[a-z]{2,16}$')
+        && request.resource.data.gid is string && request.resource.data.gid.matches('^g[0-9a-z]{1,8}$')
+        && request.resource.data.class_code is string
+        && id == request.resource.data.class_code + '_' + request.resource.data.gid + '_' + request.resource.data.sid
+        && exists(/databases/$(database)/documents/classes/$(request.resource.data.class_code))
+        && get(/databases/$(database)/documents/classes/$(request.resource.data.class_code)).data.ownerEmail == request.resource.data.owner
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 24
+        && (!request.resource.data.name.lower().matches('maestro.*') || isAdmin())
+        && request.resource.data.title is string && request.resource.data.title.size() <= 160
+        && request.resource.data.note is string && request.resource.data.note.size() <= 140
+        && request.resource.data.created_at == request.time;
+      allow update: if isTeacher() && resource.data.owner == request.auth.token.email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'due', 'decided_at'])
+        && request.resource.data.status in ['yes', 'no']
+        && (!('reply' in request.resource.data) || (request.resource.data.reply is string && request.resource.data.reply.size() <= 140))
+        && (request.resource.data.status == 'no' || (request.resource.data.due is string && request.resource.data.due.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        && request.resource.data.decided_at == request.time;
+      allow delete: if isAdmin() || (isTeacher() && resource.data.owner == request.auth.token.email);
+    }
+
     // Students' grades (2026-12-01): the class's teacher saves one per student when an ended assignment is shown on the dashboard;
     // My Report reads it by its exact id (<gid>_<sid>), the same way a student's other class records are reached. Nobody can list them.
     match /classes/{code}/grade_notes/{noteId} {
