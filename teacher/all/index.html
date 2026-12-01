@@ -2890,12 +2890,14 @@ function acctMenu(open) { $('acctmenu').hidden = !open; $('acct').setAttribute('
 // rows that fit the screen without scrolling (at least 5)
 // after drawing: if the page still overflows, show fewer rows (never under 5) so nothing scrolls
 function fitRows() {
+  return;   // David (2026-12-01): show every student and let the page scroll (was: cut rows so nothing scrolls)
   const m = $('mainc'), tb = $('tbl').tBodies[0]; if (!m || !tb || $('data').hidden || S.view === 'today' || S.view === 'settings') return;
   const over = m.scrollHeight - m.clientHeight, n = tb.rows.length, rh = n ? tb.rows[0].offsetHeight || 38 : 38;
   if (over > 1 && n > 5 && (fitRows.k || 0) < 4) { fitRows.k = (fitRows.k || 0) + 1; S.perCut = (S.perCut || 0) + Math.min(n - 5, Math.ceil(over / rh)); render(); }
   else fitRows.k = 0;
 }
 function perPage() {
+  return 500;   // David (2026-12-01): every row on one page, scroll to see them all (the pager only shows past 500)
   const m = $('mainc'), d = $('data'); if (!m || !d) return 10;
   const top = d.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop + ($('count').offsetHeight || 0);
   return Math.max(5, Math.min(30, Math.floor((m.clientHeight - top - 42 - 50 - 30) / 39)) - (S.perCut || 0));
