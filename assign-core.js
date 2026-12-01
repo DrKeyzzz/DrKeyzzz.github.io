@@ -25,7 +25,7 @@
     brainwaves: function (l) { var a = l.split(' · ')[0]; return Object.keys(BW_AREAS).some(function (k) { return BW_AREAS[k] === a; }); },
     rooftop: function (l) { return /^(Sixteenth triplets|Syncopation|Eighth notes|Quarter notes|Dotted quarters|Half notes|Dotted halves|Whole notes|Sixteenth notes|Dotted eighths|Triplets)$/.test(l); },
   };
-  var MAP_NAMES = ['Sharp Keys', 'Flat Keys', 'Minor', 'Key Signatures', 'Modes'], MAP_LEN = [8, 7, 9, 9, 8];
+  var MAP_NAMES = ['Sharp Keys', 'Flat Keys', 'Natural Minor', 'Key Signatures', 'Modes', 'Harmonic Minor', 'Melodic Minor'], MAP_LEN = [8, 7, 15, 9, 8, 15, 15], MAP_NUM = [1, 2, 3, 6, 7, 4, 5];   // by stored world; MAP_NUM = the number shown (Scale Quest MAP_ORDER, 2026-12-01)
   function skl(t) { return t.skills && t.skills.length ? t.skills : t.skill ? [t.skill] : []; }
   // the dashboard's aKey / stab: the same text whatever order Firestore returns map keys in
   function stab(v) { return Array.isArray(v) ? '[' + v.map(stab) + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(function (k) { return k + ':' + stab(v[k]); }) + '}' : JSON.stringify(v); }
@@ -80,7 +80,7 @@
   }
   function title(t) {
     var g = GAME[t.game], M = t.unit === 'levels' && t.settings, w = M ? +M.map - 1 : -1;
-    var what = w >= 0 && w < 5 ? 'Map World ' + (w + 1) + ' ' + MAP_NAMES[w] + ', levels ' + (+M.mapFrom || 1) + ' to ' + (+M.mapTo || MAP_LEN[w])
+    var what = w >= 0 && w < MAP_NAMES.length ? 'Map World ' + MAP_NUM[w] + ' ' + MAP_NAMES[w] + ', levels ' + (+M.mapFrom || 1) + ' to ' + (+M.mapTo || MAP_LEN[w])
       : skl(t).join(', ') || (t.settings && t.settings.ksLevel >= 1 ? 'Key signatures, level ' + t.settings.ksLevel
       : t.settings && Array.isArray(t.settings.keys) && t.settings.keys.length ? t.settings.keys.slice(0, 6).join(', ') + (t.settings.keys.length > 6 ? '…' : '') : 'any practice');
     return (g ? g.name : 'Any game') + ': ' + what;

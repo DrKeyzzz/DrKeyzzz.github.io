@@ -907,10 +907,10 @@ const dueText = end => {
 // progress inside the assignment's dates, from the practice history: answers in that skill (or in the game, or in every game), or minutes played
 const skl = t => (t.skills && t.skills.length ? t.skills : t.skill ? [t.skill] : []);
 // "World 2 Flat Keys, levels 3 to 7" for a Scale Quest Map levels task (2026-11-20; worlds as in scale-quest MAP_WORLDS)
-const MAP_WORLD_NAMES = ['Sharp Keys', 'Flat Keys', 'Minor', 'Key Signatures', 'Modes'], MAP_WORLD_LEN = [8, 7, 9, 9, 8];
+const MAP_WORLD_NAMES = ['Sharp Keys', 'Flat Keys', 'Natural Minor', 'Key Signatures', 'Modes', 'Harmonic Minor', 'Melodic Minor'], MAP_WORLD_LEN = [8, 7, 15, 9, 8, 15, 15], MAP_WORLD_NUM = [1, 2, 3, 6, 7, 4, 5];   // by stored world; NUM = the number shown
 function mapWhat(t) {
   const M = t.unit === 'levels' && t.settings, w = M ? +M.map - 1 : -1; if (!(w >= 0 && w < 5)) return '';
-  return `Map World ${w + 1} ${MAP_WORLD_NAMES[w]}, levels ${+M.mapFrom || 1} to ${+M.mapTo || MAP_WORLD_LEN[w]}`;
+  return `Map World ${MAP_WORLD_NUM[w]} ${MAP_WORLD_NAMES[w]}, levels ${+M.mapFrom || 1} to ${+M.mapTo || MAP_WORLD_LEN[w]}`;
 }
 function assignDone(days, a, t) {
   if (t.unit === 'levels') {   // Scale Quest Map levels (2026-11-20): distinct levels cleared (1+ star) in the assigned world and range (scale.lv {"w:i": stars})

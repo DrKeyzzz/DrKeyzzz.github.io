@@ -802,7 +802,7 @@ const dayList = (a, b) => { const out = []; for (let d = new Date(a + 'T12:00:00
 const taskName = t => { const g = G[t.game], keys = t.game === 'scale' && t.settings && Array.isArray(t.settings.keys) ? t.settings.keys : [], sk = [].concat(t.skills || t.skill || []).filter(Boolean);
   const ksl = t.game === 'scale' && t.settings && t.settings.ksLevel >= 1 ? t.settings.ksLevel : 0;   // Scale Quest key signature ladder
   const mw = t.unit === 'levels' && t.settings ? +t.settings.map - 1 : -1;   // Scale Quest Map levels (2026-11-20)
-  if (mw >= 0 && mw < 5) return `Scale Quest: Map World ${mw + 1} ${['Sharp Keys', 'Flat Keys', 'Minor', 'Key Signatures', 'Modes'][mw]}, levels ${+t.settings.mapFrom || 1} to ${+t.settings.mapTo || [8, 7, 9, 9, 8][mw]}`;
+  if (mw >= 0 && mw < 7) return `Scale Quest: Map World ${[1, 2, 3, 6, 7, 4, 5][mw]} ${['Sharp Keys', 'Flat Keys', 'Natural Minor', 'Key Signatures', 'Modes', 'Harmonic Minor', 'Melodic Minor'][mw]}, levels ${+t.settings.mapFrom || 1} to ${+t.settings.mapTo || [8, 7, 15, 9, 8, 15, 15][mw]}`;
   return `${g ? g.name : 'Any game'}${ksl ? ': Key signatures, level ' + ksl : keys.length ? ': ' + keys.join(', ') : sk.length ? ': ' + sk.join(', ') : ''}`; };
 // Preview (David, 2026-11-15): open each task the way the student's home page card does (hub index.html taskLink), so a teacher
 // can try an assignment before it starts. Same ?settings=<base64url JSON> and &focus=<skill> links; 'Any game' tasks have no link.
