@@ -825,7 +825,13 @@ const previewBtns = (a, cls = '') => (a.tasks || []).map(t => [t, previewLink(t)
   `<a${cls ? ` class="${cls}"` : ''} href="${esc(u)}" target="_blank" rel="noopener" title="Opens ${esc(taskName(t))} with this assignment's settings, the way students will see it">▶ ${a.tasks.length > 1 || !cls ? esc(taskName(t)) : 'Preview'}</a>`).join('');
 function taskCount(t, recs) {   // recs: one student's practice records in the date range
   const mine = recs.filter(r => t.game === 'any' || r.game === t.game);
-  if (t.unit === 'minutes') return { done: Math.round(mine.reduce((a, r) => a + r.minutes, 0)), right: null, all: null };
+  if (t.unit === 'minutes') {
+    // Brainwaves with area skills (2026-12-03): only those areas' time (by_area[area][2] = seconds, sent since Dec 3); older records without it count all their minutes
+    const ar = t.game === 'brainwaves' ? [...new Set([].concat(t.skills || t.skill || []).map(k => BW_AREA_ID[String(k).split(' · ')[0]]).filter(Boolean))] : [];
+    if (ar.length) return { done: Math.round(mine.reduce((a, r) => { const b = (r.raw && r.raw.by_area) || {}, has = Object.values(b).some(x => Array.isArray(x) && x.length > 2);
+      return a + (has ? ar.reduce((m, id) => m + num((b[id] || [])[2]) / 60, 0) : r.minutes); }, 0)), right: null, all: null };
+    return { done: Math.round(mine.reduce((a, r) => a + r.minutes, 0)), right: null, all: null };
+  }
   if (t.unit === 'levels') {   // Scale Quest Map levels: distinct levels cleared (1+ star) in the world and range, from scale_progress.levels {"w:i": stars}
     const M = t.settings || {}, w = (+M.map || 0) - 1, lo = (+M.mapFrom || 1) - 1, hi = +M.mapTo ? +M.mapTo - 1 : 99, seen = new Set();
     mine.forEach(r => Object.entries((r.raw && r.raw.levels) || {}).forEach(([k, st]) => { const [x, i] = k.split(':').map(Number); if (x === w && i >= lo && i <= hi && st >= 1) seen.add(k); }));

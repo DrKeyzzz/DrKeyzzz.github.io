@@ -1074,7 +1074,7 @@ async function boot() {
         const g = up ? '' : `<div class="asg-grade"><b>${A.pts(pct, o)}/${o}</b> <span class="sub">(${pct}%) ${off ? 'from your teacher' : isEnd ? 'not final yet' : 'so far'}</span></div>`;
         return `<article class="asg ${st[1]}"><header><span class="asg-st">${esc(st[0])}</span><span class="sub">${esc(nice(a.start))}${a.end !== a.start && a.end !== A.OPEN_END ? ' – ' + esc(nice(a.end)) : ''}</span></header><ul>${tasks}</ul>${g}${rd}</article>`;
       };
-      return box(`<p class="sub">From ${esc(c.name || code)}. ▶ Practice again opens the game with the same settings; it doesn't change a grade that's already final.</p><div class="asgs">${L.slice(0, 40).map(card).join('')}</div>`);
+      return box(`<p class="sub">From ${esc(c.name || code)}. ▶ Practice again opens the game with the same settings; it doesn't change a grade that's already final. Minutes are counted on the computer you play on; your teacher's grade adds up all your computers.</p><div class="asgs">${L.slice(0, 40).map(card).join('')}</div>`);
     } catch { return box("<p class=\"sub\">Couldn't load your assignments. Check your internet connection and open this tab again.</p>"); }
   }
   // Ask for a redo: one tap opens a short note box; Send creates redo_requests/<code>_<gid>_<sid> (once per assignment)
