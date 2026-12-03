@@ -707,6 +707,7 @@ function foldBrainwaves(days) {
     const x = day[id]; if (!x) continue; delete day[id];
     const b = day.brainwaves || (day.brainwaves = { plays: 0, answers: 0, correct: 0, ms: 0, best: 0, level: 0, acc: 0, skills: {}, areas: {}, last: 0 });
     b.areas[area] = [x.correct || 0, x.answers || 0];   // a Brainwaves assignment skill is an area name (assignDone)
+    (b.areaMs || (b.areaMs = {}))[area] = x.ms || 0;   // minutes tasks for one area count only its time (2026-12-03)
     b.plays += x.plays || 0; b.answers += x.answers || 0; b.correct += x.correct || 0; b.ms += x.ms || 0;
     b.best = Math.max(b.best, x.best || 0); b.level = Math.max(b.level, x.level || 0); b.acc = Math.max(b.acc, x.acc || 0); b.last = Math.max(b.last, x.last || 0);
     for (const [lab, [r, n]] of Object.entries(x.skills || {})) { const k = `${area} · ${lab}`, s = b.skills[k] || (b.skills[k] = [0, 0]); s[0] += r; s[1] += n; }
@@ -912,6 +913,8 @@ function mapWhat(t) {
   const M = t.unit === 'levels' && t.settings, w = M ? +M.map - 1 : -1; if (!(w >= 0 && w < 5)) return '';
   return `Map World ${MAP_WORLD_NUM[w]} ${MAP_WORLD_NAMES[w]}, levels ${+M.mapFrom || 1} to ${+M.mapTo || MAP_WORLD_LEN[w]}`;
 }
+// a Brainwaves minutes task with area skills ("Intervals") counts only those areas' time (2026-12-03); null = every area
+const bwMin = (t, g) => { if (t.game !== 'brainwaves' || !g.areaMs) return null; const A = [...new Set(skl(t).map(k => k.split(' · ')[0]).filter(k => Object.values(BW_AREAS).includes(k)))]; return A.length ? A.reduce((m, k) => m + (g.areaMs[k] || 0), 0) : null; };
 function assignDone(days, a, t) {
   if (t.unit === 'levels') {   // Scale Quest Map levels (2026-11-20): distinct levels cleared (1+ star) in the assigned world and range (scale.lv {"w:i": stars})
     const M = t.settings || {}, w = (+M.map || 0) - 1, lo = (+M.mapFrom || 1) - 1, hi = +M.mapTo ? +M.mapTo - 1 : 99, seen = new Set();
@@ -927,7 +930,7 @@ function assignDone(days, a, t) {
     if (d < a.start || d > a.end) continue;
     for (const gid of gids) {
       const g = games[gid]; if (!g) continue;
-      n += t.unit === 'minutes' ? (g.ms || 0) : skl(t).length ? skl(t).reduce((m, k) => m + (((g.skills || {})[k] || (g.areas || {})[k] || [0, 0])[1]), 0) : (g.answers || 0);
+      n += t.unit === 'minutes' ? (bwMin(t, g) ?? (g.ms || 0)) : skl(t).length ? skl(t).reduce((m, k) => m + (((g.skills || {})[k] || (g.areas || {})[k] || [0, 0])[1]), 0) : (g.answers || 0);
     }
   }
   return t.unit === 'minutes' ? Math.floor(n / 60000) : n;

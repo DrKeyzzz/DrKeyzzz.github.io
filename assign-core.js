@@ -48,10 +48,16 @@
     Object.keys(days).forEach(function (d) { var day = days[d]; Object.keys(BW_AREAS).forEach(function (id) {
       var x = day[id]; if (!x) return; delete day[id];
       var b = day.brainwaves || (day.brainwaves = { answers: 0, correct: 0, ms: 0, skills: {}, areas: {} });
-      b.areas[BW_AREAS[id]] = [x.correct || 0, x.answers || 0]; b.answers += x.answers || 0; b.correct += x.correct || 0; b.ms += x.ms || 0;
+      b.areas[BW_AREAS[id]] = [x.correct || 0, x.answers || 0]; (b.areaMs || (b.areaMs = {}))[BW_AREAS[id]] = x.ms || 0; b.answers += x.answers || 0; b.correct += x.correct || 0; b.ms += x.ms || 0;
       Object.keys(x.skills || {}).forEach(function (lab) { var k = BW_AREAS[id] + ' · ' + lab, s = b.skills[k] || (b.skills[k] = [0, 0]); s[0] += x.skills[lab][0]; s[1] += x.skills[lab][1]; });
     }); });
     return days;
+  }
+  // a Brainwaves minutes task with area skills counts only those areas' time (2026-12-03); null = every area
+  function bwMin(t, g) {
+    if (t.game !== 'brainwaves' || !g.areaMs) return null;
+    var names = Object.keys(BW_AREAS).map(function (k) { return BW_AREAS[k]; }), A = skl(t).map(function (k) { return k.split(' · ')[0]; }).filter(function (k, i, l) { return names.indexOf(k) >= 0 && l.indexOf(k) === i; });
+    return A.length ? A.reduce(function (m, k) { return m + (g.areaMs[k] || 0); }, 0) : null;
   }
   // the home page's assignDone
   function done(days, a, t) {
@@ -65,7 +71,7 @@
     Object.keys(days).forEach(function (d) {
       if (d < a.start || d > a.end) return;
       gids.forEach(function (id) { var g = days[d][id]; if (!g) return;
-        n += t.unit === 'minutes' ? (g.ms || 0) : skl(t).length ? skl(t).reduce(function (m, k) { return m + (((g.skills || {})[k] || (g.areas || {})[k] || [0, 0])[1]); }, 0) : (g.answers || 0); });
+        n += t.unit === 'minutes' ? (bwMin(t, g) != null ? bwMin(t, g) : (g.ms || 0)) : skl(t).length ? skl(t).reduce(function (m, k) { return m + (((g.skills || {})[k] || (g.areas || {})[k] || [0, 0])[1]); }, 0) : (g.answers || 0); });
     });
     return t.unit === 'minutes' ? Math.floor(n / 60000) : n;
   }
