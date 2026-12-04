@@ -323,7 +323,8 @@
   .x:hover { color: var(--err); border-color: var(--err); }
   .count { color: var(--muted); font-size: 15px; margin: 14px 0 0; }
   /* Grades: one row per assignment, the open one shows its table */
-  .glist { display: grid; gap: 8px; margin-top: 14px; }
+  .glist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 14px; }
+  .gprev a { white-space: normal; overflow-wrap: anywhere; max-width: 100%; text-align: left; } .glist .gw, .glist .mw { overflow-wrap: anywhere; }
   #gradelist2:not(:empty) { margin-top: 18px; }
   .gi { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: 100%; text-align: left; font: 600 16px var(--f-ui); color: var(--text); background: var(--bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px 14px; cursor: pointer; }
   .gi:hover { border-color: var(--gold); }
@@ -523,9 +524,10 @@
   .morem .btn { text-align: left; }
   @media (min-width: 900px) {
     #panel.gv { display: grid; grid-template-columns: 340px minmax(0, 1fr); column-gap: 16px; align-content: start;
-      grid-template-areas: "k k" "o o" "m m" "b b" "l d" "l2 d"; grid-template-rows: auto auto auto auto auto 1fr; }
+      grid-template-areas: "k k" "o o" "m m" "b b" "b2 b2" "l d" "l2 d"; grid-template-rows: auto auto auto auto auto auto 1fr; }
     #panel.gv > #mkbar { grid-area: k; } #panel.gv > .opts { grid-area: o; } #panel.gv > #msg { grid-area: m; } #panel.gv > #gradebar, #panel.gv > #testsbox { grid-area: b; }
     #panel.gv > #gradelist { grid-area: l; } #panel.gv > #gradelist2 { grid-area: l2; align-self: start; } #panel.gv > #data { grid-area: d; min-width: 0; }
+    #panel.gv > #gradelist, #panel.gv > #gradelist2, #panel.gv > #redobox { min-width: 0; } #panel.gv > #redobox { grid-area: b2; }   /* 2026-12-04: a long assignment name no longer pushes the list under the table */
     #panel.gv .gi { flex-wrap: wrap; } #panel.gv .gw { flex-basis: 100%; }
     #panel.gv #data .tw { margin-top: 0; }
   }
