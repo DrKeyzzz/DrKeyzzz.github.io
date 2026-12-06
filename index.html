@@ -370,7 +370,7 @@
   .who { max-width: 980px; margin: 0 auto 28px; background: var(--card); border: 1px solid var(--card-border); border-radius: 18px; padding: 18px 20px; }
   .who h2 { margin: 0 0 4px; font-size: 13px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
   .who p { margin: 0; color: var(--muted); }
-  .who form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 10px 12px; align-items: end; margin-top: 12px; }
+  .who form { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr) minmax(0, 1fr) auto; gap: 10px 12px; align-items: end; margin-top: 12px; }
   .who label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); min-width: 0; }
   .who input[type="text"] { font: 600 17px var(--f-ui); color: var(--text); background: var(--bg); border: 1px solid var(--card-border); border-radius: 10px; padding: 11px 12px 8px; width: 100%; }
   .who input[type="text"]:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
@@ -392,6 +392,37 @@
   .who .me { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
   .who .me b { color: var(--text); font-size: 22px; font-weight: 700; }
   .who .me .cls { color: var(--gold); font-weight: 700; }
+  /* welcome (2026-12-06): three ways in, the whole screen fits the window with no scrolling */
+  .who .picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+  .who button.pick { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; text-transform: none; letter-spacing: 0; font: 600 15px/1.35 var(--f-ui); background: var(--bg); color: var(--text); border: 1px solid var(--card-border); border-radius: 16px; padding: 18px; }
+  .who button.pick.main { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+  .who button.pick:hover { filter: none; border-color: var(--gold); transform: translateY(-2px); }
+  .who .pick .pi { font-size: 30px; line-height: 1; }
+  .who .pick b { font-size: 19px; font-weight: 800; }
+  .who .pick small { color: var(--muted); font-size: 14px; font-weight: 500; }
+  .who .tlink { margin-top: 14px; font-size: 14px; text-align: center; }
+  .who .tlink a { color: var(--gold); }
+  .who h2#w-step-h, .who #w-pick h2 { font-size: 15px; }
+  .who button.back { padding: 4px 0; border: 0; background: none; color: var(--muted); letter-spacing: .04em; text-transform: none; font-size: 15px; margin-bottom: 8px; }
+  .who form.solo-mode { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; }
+  .who form.solo-mode .code, .who form.solo-mode .more { display: none; }
+  .who .gbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; font-size: 16px; }
+  .who .err:empty { display: none; }
+  .who .gbar[hidden], .who [hidden] { display: none; }
+  body.welcome { padding-bottom: 16px; }
+  body.welcome header { padding: 28px 0 22px; }
+  body.welcome .sub, body.welcome #quests, body.welcome .genius-ring, body.welcome footer { display: none; }
+  body.welcome .who { margin-bottom: 0; }
+  @media (max-height: 640px) { body.welcome header { padding: 14px 0 12px; } body.welcome h1 { font-size: 40px; } body.welcome .staff { margin-top: 10px; height: 18px; } }
+  @media (max-width: 720px) {
+    .who .picks { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .who button.pick { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; padding: 12px 14px; }
+    .who .pick .pi { grid-row: span 2; align-self: center; font-size: 26px; }
+    .who .pick b { font-size: 17px; } .who .pick small { font-size: 13px; }
+    body.welcome header { padding: 12px 0 10px; } body.welcome h1 { font-size: 30px; } body.welcome .staff { display: none; }
+    body.welcome .who { padding: 14px; } .who .tlink, body.welcome .mtgfb-foot { display: none; }
+    .who form.solo-mode { grid-template-columns: minmax(0, 1fr) 110px; } .who form.solo-mode button[type=submit] { grid-column: 1 / -1; }
+  }
   /* signed in: "Hi Maya!" with rank, streak and a big Continue into the last game played */
   .hi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
   .hi h2.hello { margin: 0; font: 400 clamp(28px, 4vw, 38px)/1.1 var(--f-display); letter-spacing: 0; text-transform: none; color: var(--text); }
@@ -516,19 +547,33 @@
         <button class="ghost" type="button" id="who-switch" data-tip="Sign in as a different student on this computer">Not you? Switch student</button>
       </div>
     </div>
+    <div id="who-guest" class="gbar" hidden>
+      <span><span aria-hidden="true">🎮</span> Playing as a guest. Nothing is saved.</span>
+      <button class="ghost" type="button" id="w-save" data-tip="Sign in or make your own account so your scores, badges and streak are saved">Save my progress</button>
+    </div>
     <div id="who-out">
-      <h2>Sign in once, play every game</h2>
-      <p id="who-help">Sign in here and all six games remember you on this computer.</p>
-      <form id="who-form" autocomplete="off" novalidate>
-        <label for="w-first">First name<input type="text" id="w-first" maxlength="15" autocapitalize="words" spellcheck="false"></label>
-        <label for="w-init">Last initial<input type="text" id="w-init" maxlength="1" autocapitalize="characters" spellcheck="false"></label>
-        <label class="code" for="w-code">Class code<input type="text" id="w-code" maxlength="7" autocapitalize="characters" spellcheck="false" placeholder="From your teacher"></label>
-        <button type="submit" id="w-go" data-tip="Save your name and class so every game remembers you">Sign in</button>
-        <div class="more" id="w-more"><button class="add" type="button" id="w-add" data-tip="In more than one class? Add another code (up to 3)">+ Add another class</button></div>
-      </form>
-      <div class="row">
-        <label class="solo" for="w-solo"><input type="checkbox" id="w-solo"> I'm not in a class</label>
-        <button class="ghost" type="button" id="w-guest" data-tip="Play without signing in. Nothing is saved.">Play as guest</button>
+      <!-- welcome (2026-12-06): pick one of three ways in, then a short form -->
+      <div id="w-pick">
+        <h2>Welcome! How do you want to play?</h2>
+        <div class="picks">
+          <button type="button" class="pick main" id="w-pick-class"><span class="pi" aria-hidden="true">🎒</span><b>I have a class code</b><small>Join your teacher's class. Your practice and assignments go to your teacher.</small></button>
+          <button type="button" class="pick" id="w-pick-solo"><span class="pi" aria-hidden="true">⭐</span><b>Save my progress</b><small>Just your first name. Scores, badges and streaks are saved on this computer.</small></button>
+          <button type="button" class="pick" id="w-guest"><span class="pi" aria-hidden="true">🎮</span><b>Just play</b><small>Play as a guest and explore every game. Nothing is saved.</small></button>
+        </div>
+        <p class="tlink">Teacher? <a href="teacher/all/">Open the Teacher Dashboard</a></p>
+      </div>
+      <div id="w-step" hidden>
+        <button class="back" type="button" id="w-back">← Back</button>
+        <h2 id="w-step-h">Join your class</h2>
+        <p id="who-help">Type the code your teacher gave you, then your name.</p>
+        <form id="who-form" autocomplete="off" novalidate>
+          <label class="code" for="w-code">Class code<input type="text" id="w-code" maxlength="7" autocapitalize="characters" spellcheck="false" placeholder="From your teacher"></label>
+          <label for="w-first">First name<input type="text" id="w-first" maxlength="15" autocapitalize="words" spellcheck="false"></label>
+          <label for="w-init">Last initial<input type="text" id="w-init" maxlength="1" autocapitalize="characters" spellcheck="false"></label>
+          <button type="submit" id="w-go" data-tip="Save your name so every game remembers you">Start</button>
+          <input type="checkbox" id="w-solo" hidden>
+          <div class="more" id="w-more"><button class="add" type="button" id="w-add" data-tip="In more than one class? Add another code (up to 3)">+ Add another class</button></div>
+        </form>
       </div>
       <p class="err" id="w-error" role="alert"></p>
     </div>
@@ -1065,8 +1110,10 @@ function renderHub(p) {
 }
 
 function render(focus) {
-  const p = getProfile();
-  $('who-in').hidden = !p; $('who-out').hidden = !!p;
+  const p = getProfile(), guest = !p && isGuest();
+  if (p || guest) wStep = '';
+  $('who-in').hidden = !p; $('who-out').hidden = !!p || guest; $('who-guest').hidden = !guest;
+  showStep();
   $('who').setAttribute('aria-label', p ? 'Your games' : 'Sign in');
   if (window.MTGMsgBoot) MTGMsgBoot();   // Message my teacher (msg/student-msg.js): shows when the class has messages on
   renderHub(p);
@@ -1078,7 +1125,6 @@ function render(focus) {
     if (sv.length > 1) $('who-class').innerHTML = `<label class="clsl" for="who-pick">Class:</label><select id="who-pick" class="clssel" data-tip="Pick the class you're working in now. Your assignments, scores and practice count for it.">${sv.map(c => `<option value="${esc(c.code)}"${c.code === p.classCode ? ' selected' : ''}>${esc(c.name || c.code)}</option>`).join('')}</select>`;
     else $('who-class').textContent = p.classCode ? (p.className && p.className !== p.classCode ? `${p.className} · code ${p.classCode}` : `Class ${p.classCode}`) : 'Not in a class · World leaderboards only';
   } else {
-    $('who-help').textContent = isGuest() ? "You're playing as a guest in this tab, so nothing is saved. Sign in to keep your scores and progress." : 'Sign in here and all six games remember you on this computer.';
     if (focus) setTimeout(() => $(focus).focus(), 30);
   }
 }
@@ -1104,7 +1150,7 @@ async function submit(e) {
       ds.forEach((d, i) => classes.push({ code: codes[i], name: d.data().name, owner: d.data().ownerEmail || '' }));
       saveAssigns({ first, init }, classes, ds);
     } catch { err.textContent = "Couldn't check the code. Check your internet connection and try again."; return; }
-    finally { $('w-go').disabled = false; $('w-go').textContent = 'Sign in'; }
+    finally { $('w-go').disabled = false; $('w-go').textContent = 'Start'; }
   }
   setProfile(withClasses({ first, init }, classes));
   render();
@@ -1154,14 +1200,32 @@ function openForm(keep) {
   $('w-first').value = p ? p.first : ''; $('w-init').value = p ? p.init : ''; $('w-code').value = cs.length ? cs[0].code : '';
   $('w-solo').checked = !!(p && !cs.length); $('w-code').disabled = $('w-solo').checked; $('w-error').textContent = '';
   document.querySelectorAll('#w-more .extra').forEach(r => r.remove()); cs.slice(1).forEach(c => addBox(c.code)); syncAdd();
-  $('who-in').hidden = true; $('who-out').hidden = false;
-  setTimeout(() => (keep ? $('w-code') : $('w-first')).focus(), 30);
+  $('who-in').hidden = true; $('who-guest').hidden = true; $('who-out').hidden = false;
+  wStep = 'class'; showStep();
+  setTimeout(() => (keep || !p ? $('w-code') : $('w-first')).focus(), 30);
 }
 $('who-form').addEventListener('submit', submit);
 $('w-solo').addEventListener('change', e => { $('w-code').disabled = e.target.checked; if (e.target.checked) { $('w-code').value = ''; document.querySelectorAll('#w-more .extra').forEach(r => r.remove()); } syncAdd(); });
 $('w-add').addEventListener('click', () => { const b = addBox(); if (b) b.focus(); });
 $('w-code').addEventListener('input', e => { const c = cleanCode(e.target.value); if (c !== e.target.value) e.target.value = c; });
-$('w-guest').addEventListener('click', () => { try { sessionStorage.setItem(GUEST_KEY, '1'); } catch {} render(); $('who-help').textContent = "Playing as a guest in this tab: scores and progress aren't saved. Pick a game below."; });
+// welcome (2026-12-06): pick a way in. wStep '' = the three choices, 'class' = class code form, 'solo' = name only (not in a class)
+let wStep = '';
+function showStep() {
+  const out = !$('who-out').hidden;
+  document.body.classList.toggle('welcome', out);
+  $('w-pick').hidden = !!wStep; $('w-step').hidden = !wStep;
+  const solo = wStep === 'solo';
+  $('who-form').classList.toggle('solo-mode', solo);
+  $('w-solo').checked = solo; $('w-code').disabled = solo; syncAdd();
+  $('w-step-h').textContent = solo ? 'Save my progress' : 'Join your class';
+  $('who-help').textContent = solo ? 'Type your first name and the first letter of your last name. Every game will remember you on this computer.' : 'Type the code your teacher gave you, then your name.';
+}
+function goStep(st) { wStep = st; $('w-error').textContent = ''; showStep(); setTimeout(() => $(st === 'class' ? 'w-code' : st === 'solo' ? 'w-first' : 'w-pick-class').focus(), 30); }
+$('w-pick-class').addEventListener('click', () => goStep('class'));
+$('w-pick-solo').addEventListener('click', () => goStep('solo'));
+$('w-back').addEventListener('click', () => { wStep = ''; $('w-error').textContent = ''; if (getProfile()) render(); else goStep(''); });
+$('w-guest').addEventListener('click', () => { try { sessionStorage.setItem(GUEST_KEY, '1'); } catch {} render(); scrollTo(0, 0); const g = document.querySelector('.game'); if (g) g.focus({ preventScroll: true }); });
+$('w-save').addEventListener('click', () => { try { sessionStorage.removeItem(GUEST_KEY); } catch {} render(); goStep(''); });
 $('who-switch').addEventListener('click', () => openForm(false));
 $('who-class-btn').addEventListener('click', () => openForm(true));
 $('who-class').addEventListener('change', e => { if (e.target.id === 'who-pick') switchClass(e.target.value); });
