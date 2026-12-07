@@ -1361,7 +1361,7 @@ window.addEventListener('load', draw, { once: true });
     {id:'goldpiano',slot:'top',name:'Gold Piano Jacket',ic:'🎹',lock:'Get ★ on all 15 major keys in Scale Quest'},
     {id:'detective',slot:'top',name:'Detective Coat',ic:'🕵️',lock:'Finish a Big Score challenge on Extreme'},
     // hats
-    {id:'none',slot:'hat',name:'No hat',ic:'🚫',free:1},{id:'beanie',slot:'hat',name:'Beanie',ic:'🧢',c:25},{id:'cap',slot:'hat',name:'Cap',ic:'🧢',c:30},
+    {id:'none',slot:'hat',name:'No hat',ic:'🚫',free:1},{id:'beanie',slot:'hat',name:'Beanie',ic:'🧢',c:25},{id:'cap',slot:'hat',name:'Cap',ic:'🧢',c:30},{id:'bball',slot:'hat',name:'Baseball Cap',ic:'🧢',free:1},
     {id:'phones',slot:'hat',name:'Headphones',ic:'🎧',c:45},{id:'tophat',slot:'hat',name:'Top hat',ic:'🎩',c:120},{id:'crown',slot:'hat',name:'Crown',ic:'👑',c:250},
     {id:'captain',slot:'hat',name:"Captain's Hat",ic:'⚓',lock:'Reach the top level in Tidal Tones'},
     // gear
@@ -1530,14 +1530,18 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = s => Ma
       return { l: 50 - dx, r: 50 + dx, bot: 40 + ry, d: `M${(50 - dx).toFixed(2)} ${y0} A${rx} ${ry} 0 0 0 ${(50 + dx).toFixed(2)} ${y0}` };
     };
     const bshape = (y0, g, top) => { const c = chin(y0, g); return `${c.d} Q${(c.r - 5).toFixed(2)} ${top + 1} 57 ${top - 1.5} Q50 ${top + 1.5} 43 ${top - 1.5} Q${(c.l + 5).toFixed(2)} ${top + 1} ${c.l.toFixed(2)} ${y0}Z`; };
-    const cb = chin(44, 0).bot;
+    // 2026-12-07 (David: the beard doesn't fit the face): every beard is TRIMMED to this face's own outline (a clip of the face shape,
+    // grown a little for the full beard), so it fits round, oval, soft square, heart, angular and any future face
+    const fEl = faceShape ? `<path d="${faceShape}"` : L.face === 'oval' ? `<ellipse cx="50" cy="40" rx="18" ry="22"` : L.face === 'soft' ? `<rect x="31" y="20" width="38" height="40" rx="13"` : `<circle cx="50" cy="40" r="20.5"`;
+    const bclip = (id, sc) => { defs += `<clipPath id="${u}${id}">${fEl} transform="translate(50 40) scale(${sc}) translate(-50 -40)"/></clipPath>`; return `clip-path="url(#${u}${id})"`; };
+    const area = (y0, top) => `M12 ${y0} L35 ${y0} Q38.5 ${top + 1} 43 ${top - 1.5} Q50 ${top + 1.8} 57 ${top - 1.5} Q61.5 ${top + 1} 65 ${y0} L88 ${y0} L88 90 L12 90Z`;
     const BD = {
       none: ['', ''],
-      stubble: [`<path d="${bshape(44, 0, 55.5)}" fill="${bc}" opacity=".32"/><path d="M44 49.6 Q50 47.4 56 49.6" stroke="${bc}" stroke-width="1.6" opacity=".32" fill="none"/>`, ''],
+      stubble: [`<g ${bclip('bs', 1)}><path d="${area(44, 55.5)}" fill="${bc}" opacity=".32"/></g><path d="M44 49.6 Q50 47.4 56 49.6" stroke="${bc}" stroke-width="1.6" opacity=".32" fill="none"/>`, ''],
       mustache: ['', stache],
-      goatee: [`<path d="M45 55.6 Q50 ${cb + .3} 55 55.6 Q50 57.6 45 55.6Z" fill="${bc}"/>`, stache],
-      short: [`<path d="${bshape(45, .5, 56)}" fill="${bc}"/>`, stache],
-      full: [`<path d="${bshape(41, 1.8, 55)}" fill="${bc}"/>`, stache],
+      goatee: [`<g ${bclip('bg', 1.015)}><path d="M44.6 55.4 Q50 74 55.4 55.4 Q50 57.8 44.6 55.4Z" fill="${bc}"/></g>`, stache],
+      short: [`<g ${bclip('bh', 1.02)}><path d="${area(45, 56)}" fill="${bc}"/></g>`, stache],
+      full: [`<g ${bclip('bf', 1.07)}><path d="${area(40.5, 55)}" fill="${bc}"/></g>`, stache],
     };
     const beard = BD[L.beard] || BD.none;
     const blush = `<circle cx="37" cy="48" r="2.6" fill="#ff7a8a" opacity=".28"/><circle cx="63" cy="48" r="2.6" fill="#ff7a8a" opacity=".28"/>`;
@@ -1593,10 +1597,15 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = s => Ma
         + `<path d="M37.6 40.2 L42.4 38.4 M38.4 42.6 L40.6 41.8 M53.8 40.2 L58.6 38.4 M54.6 42.6 L56.8 41.8" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".75"/>`,
     };
     let glasses = G[L.glasses];
+    // brimmed caps (2026-12-07): forward = brim out to the side; backwards (look.hatBack) = brim behind the head, sticking up, with the snapback strap at the front
+    const capD = (c1, c2, logo) => L.hatBack
+      ? `<path d="M33 19 Q50 2 67 19 Q50 13 33 19Z" fill="${c2}"/><path d="M29.5 31 Q30.5 13 50 13 Q69.5 13 70.5 31Z" fill="${c1}"/><path d="M40 16.5 Q50 13.6 60 16.5 M36 22.5 Q50 19 64 22.5" fill="none" stroke="${c2}" stroke-width=".8" opacity=".7"/><path d="M45 31 Q45 25.5 50 25.5 Q55 25.5 55 31Z" fill="${c2}"/><path d="M46.4 31 Q46.4 27.4 50 27.4 Q53.6 27.4 53.6 31Z" fill="${hc}"/><circle cx="50" cy="13.5" r="1.6" fill="${c2}"/>`
+      : `<path d="M29.5 31 Q30.5 13 50 13 Q69.5 13 70.5 31Z" fill="${c1}"/><path d="M40 16.5 Q50 13.6 60 16.5 M36 22.5 Q50 19 64 22.5" fill="none" stroke="${c2}" stroke-width=".8" opacity=".7"/>${logo}<path d="M50 27.5 L82 29.5 Q83 34 67 34 L50 32Z" fill="${c2}"/><circle cx="50" cy="13.5" r="1.6" fill="${c2}"/>`;
     const HT = {
       none: '',
       beanie: `<path d="M28.5 33 Q28.5 11 50 11 Q71.5 11 71.5 33Z" fill="#e8590c"/><rect x="27.5" y="29" width="45" height="7" rx="3" fill="#c2410c"/><circle cx="50" cy="9" r="4.5" fill="#fff"/>`,
-      cap: `<path d="M29.5 31 Q30.5 13 50 13 Q69.5 13 70.5 31Z" fill="#4f7cff"/><path d="M50 27.5 L82 29.5 Q83 34 67 34 L50 32Z" fill="#2f55d4"/><circle cx="50" cy="13.5" r="1.6" fill="#2f55d4"/>`,
+      cap: capD('#4f7cff', '#2f55d4', ''),
+      bball: capD('#e03131', '#a61e1e', `<text x="50" y="24.5" font-size="8.5" font-weight="900" text-anchor="middle" fill="#fff">♪</text>`),   // Baseball Cap (David 2026-12-07)
       phones: `<path d="M27 42 Q27 13 50 13 Q73 13 73 42" fill="none" stroke="#222" stroke-width="3.2"/><rect x="23" y="36" width="8" height="14" rx="3.5" fill="#ff4d6d"/><rect x="69" y="36" width="8" height="14" rx="3.5" fill="#ff4d6d"/>`,
       tophat: `<rect x="35" y="-2" width="30" height="24" rx="2" fill="#151520"/><rect x="35" y="16" width="30" height="4" fill="#9b6bff"/><ellipse cx="50" cy="22.5" rx="23" ry="4" fill="#151520"/>`,
       dcrown: `<path d="M31 22 L31 6 L40 14 L50 1 L60 14 L69 6 L69 22Z" fill="#cdf3ff" stroke="#5cc4e8" stroke-width="1"/><path d="M31 18 H69" stroke="#8fdcf5" stroke-width="1.2"/><path d="M50 9 L53 13 L50 17 L47 13Z" fill="#fff" stroke="#7ad4f0" stroke-width=".6"/><circle cx="39.5" cy="17" r="1.6" fill="#e8fbff"/><circle cx="60.5" cy="17" r="1.6" fill="#e8fbff"/><path class="mav-tw" d="M58 5 l.7 1.7 1.7 .7 -1.7 .7 -.7 1.7 -.7 -1.7 -1.7 -.7 1.7 -.7Z" fill="#fff"/><path class="mav-tw mav-tw2" d="M36 9 l.6 1.4 1.4 .6 -1.4 .6 -.6 1.4 -.6 -1.4 -1.4 -.6 1.4 -.6Z" fill="#fff"/>`,   // Diamond Crown (Practice Hero, 2026-11-18)
@@ -1768,7 +1777,7 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = s => Ma
 
   // ---------- the look: saved on this device, and online for signed-in students ----------
   var DEF = { skin: 2, face: 'round', eyes: 'big', brows: 'arch', browC: 0, nose: 'dot', mouth: 'smile', hair: 'curly', hairC: 1, cover: 'none', glasses: 'none', beard: 'none',
-    top: 'hoodie', topC: 0, pantC: 0, hat: 'none', gear: 'none', bg: 'none', pet: 'none', outfit: 'none', idle: 'bounce', happy: 'hop', aww: 'shrug', dance: 'groove', aura: 'none', fx: 'none', glow: 'none', dogC: 0, petC: 0, hero: 'none', gear2: 'none' };   // aura / fx / glow: Star Vault (2026-11-18)
+    top: 'hoodie', topC: 0, pantC: 0, hat: 'none', gear: 'none', bg: 'none', pet: 'none', outfit: 'none', idle: 'bounce', happy: 'hop', aww: 'shrug', dance: 'groove', aura: 'none', fx: 'none', glow: 'none', dogC: 0, petC: 0, hero: 'none', gear2: 'none', hatBack: 0 };   // aura / fx / glow: Star Vault (2026-11-18)
   var TOPS = [['hoodie', 'Hoodie'], ['tee', 'Tee'], ['jacket', 'Jacket']];   // the free tops (the Store adds more later)
   var pick = function(a){ return a[Math.floor(Math.random() * a.length)]; };
   function randomLook(){
@@ -1888,9 +1897,47 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = s => Ma
   // Online copy: earnings go up as increments (dCoins / dPoints not sent yet), so two computers can't overwrite each other.
   // One write at most a minute (or a few seconds after Save), plus one when the page is hidden. Nothing per question.
   var dCoins = 0, dPoints = 0, lookDirty = false, lastSend = 0, sendT = 0;
+  // NAME LOCK (2026-12-07): a student who made a password (profile.uid, set on the home page) owns their name in the database;
+  // their saves must carry that account's sign-in token, read from Firebase's saved sign-in on this site (IndexedDB), refreshed by REST.
+  // Students without a password send no token, exactly as before. Someone typing a locked name has no token, so their writes are refused.
+  var TOK = { t: '', exp: 0 }, tokP = null;
+  function idbUser(){
+    return new Promise(function(res){
+      try {
+        var rq = indexedDB.open('firebaseLocalStorageDb');
+        rq.onerror = function(){ res(null); };
+        rq.onupgradeneeded = function(){ try { rq.transaction.abort(); } catch(e){} res(null); };   // never create Firebase's database ourselves
+        rq.onsuccess = function(){
+          try {
+            var db = rq.result;
+            if (!db.objectStoreNames.contains('firebaseLocalStorage')) { db.close(); return res(null); }
+            var g = db.transaction('firebaseLocalStorage', 'readonly').objectStore('firebaseLocalStorage').get('firebase:authUser:' + FKEY + ':[DEFAULT]');
+            g.onsuccess = function(){ db.close(); res(g.result && g.result.value || null); };
+            g.onerror = function(){ db.close(); res(null); };
+          } catch(e){ res(null); }
+        };
+      } catch(e){ res(null); }
+    });
+  }
+  function token(){
+    if (!P || !P.uid) return Promise.resolve('');
+    if (TOK.t && TOK.exp - Date.now() > 120000) return Promise.resolve(TOK.t);
+    return tokP = tokP || idbUser().then(function(u){
+      var s = u && u.uid === P.uid && u.stsTokenManager;
+      if (!s) return '';
+      if (s.accessToken && s.expirationTime - Date.now() > 120000) { TOK = { t: s.accessToken, exp: s.expirationTime }; return TOK.t; }
+      return fetch('https://securetoken.googleapis.com/v1/token?key=' + FKEY, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(s.refreshToken) })
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){ if (!j || j.user_id !== P.uid) return ''; TOK = { t: j.id_token, exp: Date.now() + (+j.expires_in || 3600) * 1000 }; return TOK.t; });
+    }).catch(function(){ return ''; }).then(function(t){ tokP = null; return t; });
+  }
+  window.MTGAuth = { token: token };
+  if (P && P.uid && !LOCAL) token();
   function sendNow(){
     clearTimeout(sendT); sendT = 0;
     if (!P || LOCAL || (!dCoins && !dPoints && !lookDirty)) return;
+    if (P.uid && !(TOK.t && TOK.exp - Date.now() > 60000)) { token().then(function(t){ if (t) sendNow(); }); return; }   // locked: only with a fresh token
     var c = Math.min(dCoins, 30), p = Math.min(dPoints, 30), seed = !W.sSrv;   // spending (negative) goes in one piece   // the rules allow at most this much per write; the rest goes next time
     var tf = [{ fieldPath: 'updated_at', setToServerValue: 'REQUEST_TIME' }];
     if (c) tf.push({ fieldPath: 'coins', increment: { integerValue: String(c) } });
@@ -1901,7 +1948,8 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = s => Ma
     if (seed) { fields.stars = { integerValue: String(Math.max(0, W.points)) }; p = dPoints; }   // the online Stars total starts from this device's
     dCoins -= c; dPoints -= p; lookDirty = false; lastSend = Date.now();
     try {
-      fetch(FS.replace(/\/$/, '') + ':commit?key=' + FKEY, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+      var hd = { 'Content-Type': 'application/json' }; if (P.uid) hd.Authorization = 'Bearer ' + TOK.t;
+      fetch(FS.replace(/\/$/, '') + ':commit?key=' + FKEY, { method: 'POST', keepalive: true, headers: hd,
         body: JSON.stringify({ writes: [{ update: { name: FS.replace('https://firestore.googleapis.com/v1/', '') + 'avatars/' + DOC, fields: fields },
           updateMask: { fieldPaths: Object.keys(fields) }, updateTransforms: tf }] }) })
         .then(function(r){ if (!r.ok) { dCoins += c; dPoints += p; } else if (seed) { W.sSrv = 1; saveLocal(); } }).catch(function(){ dCoins += c; dPoints += p; });   // try again next time
@@ -2518,6 +2566,7 @@ function voice({ pitch = 280, glide = 1, f1 = 700, f2 = 1200, f1b, f2b, dur = .1
     var html = '';
     if (tab === 'clothes') html = '<div class="mav-grid">' + itemsOf('top').map(function(x){ return card(x); }).join('') + '</div>' + rowsHtml(CLOTHROWS);
     else if (tab === 'moves') html = MOVE_SLOTS.map(function(m){ return '<div class="mav-sec">' + m[1] + '</div><div class="mav-grid">' + itemsOf(m[0]).map(function(x){ return card(x); }).join('') + '</div>'; }).join('');
+    else if (tab === 'hat' && /^(cap|bball)$/.test(shown().hat)) html = '<div class="mav-cls-tabs" style="margin:4px 0 10px"><button type="button" data-do="hatback" class="' + (draft.hatBack ? 'on' : '') + '" aria-pressed="' + !!draft.hatBack + '">🔄 Wear it backwards</button></div><div class="mav-grid">' + itemsOf(tab).map(function(x){ return card(x); }).join('') + '</div>';
     else if (tab === 'gear' && owns({ slot: 'perk', id: 'hands2' })) html = '<div class="mav-cls-tabs" style="margin:4px 0 10px"><button type="button" data-do="hand" data-v="1" class="' + (gearHand === 1 ? 'on' : '') + '">🤚 Hand 1</button><button type="button" data-do="hand" data-v="2" class="' + (gearHand === 2 ? 'on' : '') + '">🤚 Hand 2</button></div><div class="mav-grid">' + itemsOf(tab).map(function(x){ return card(x); }).join('') + '</div>';
     else html = '<div class="mav-grid">' + itemsOf(tab).map(function(x){ return card(x); }).join('') + '</div>';
     return html;
@@ -2616,6 +2665,7 @@ function voice({ pitch = 280, glide = 1, f1 = 700, f2 = 1200, f1b, f2b, dur = .1
         if (b.dataset.do === 'save' || b.dataset.do === 'close') { dlg.close(); return; }
         if (b.dataset.do === 'undo') { tick(); draft = wearOwned(clean(Object.assign({}, undoLook))); trying = null; commit(); render(); drawBig(1); return; }
         if (b.dataset.do === 'snd') { try { localStorage.setItem(SNDK, sndOn() ? '0' : '1'); } catch(e){} b.setAttribute('aria-pressed', sndOn()); b.querySelector('i').textContent = sndOn() ? '🔊' : '🔇'; if (sndOn()) voiceSnd(); return; }
+        if (b.dataset.do === 'hatback') { tick(); draft.hatBack = draft.hatBack ? 0 : 1; commit(); render(); drawBig(1); return; }
         if (b.dataset.do === 'hand') { tick(); gearHand = +b.dataset.v === 2 ? 2 : 1; render(); return; }
         if (b.dataset.do === 'pname') { tick(); note = '<b>Name your ' + ((ITEMS.filter(function(x){ return x.slot === 'pet' && x.id === shown().pet; })[0] || {}).name || 'pet').toLowerCase() + '</b><br><input class="mav-pin" maxlength="12" value="' + esc(petName()) + '" aria-label="Pet name"> <button type="button" class="mav-btn" data-do="pnsave">Save name</button>'; render(); note = ''; var inp = dlg.querySelector('.mav-pin'); if (inp) { inp.focus(); inp.select(); inp.onkeydown = function(e){ if (e.key === 'Enter') { var sb = dlg.querySelector('[data-do="pnsave"]'); if (sb) sb.click(); } }; } return; }
         if (b.dataset.do === 'pnsave') { var pi = dlg.querySelector('.mav-pin'); setPetName(pi ? pi.value : ''); tick(); render(); play(look.happy); return; }
