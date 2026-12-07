@@ -173,7 +173,7 @@
 <a class="home" href="/">← Music Theory Academy</a>
 
 <h1>Privacy Policy</h1>
-<p class="date">Last updated: December 1, 2026</p>
+<p class="date">Last updated: December 7, 2026</p>
 
 <p class="lead">Music Theory Academy keeps the least student information it can: a first name, a last initial, a class code,
 the student's results in the games, their answers to their teacher's in-class questions and a simple record of visits. It has no ads, no outside analytics or tracking companies,
@@ -192,6 +192,10 @@ built, now only forwards visitors here.</p>
 <p>While they play, the site saves their results under that name and class code: scores, practice time, level progress,
 and assignment and quiz results. If a student uses the optional feedback box, their short note (up to 300 characters) is
 saved too. Only the site administrator reads these notes; teachers do not see them.</p>
+<p><b>Password lock.</b> A student can lock their name with a password so nobody else can use it. The site then keeps a sign-in
+  account for that name with Firebase Authentication (Google): an account number, a made-up sign-in name (never a real email address)
+  and the password, which is stored scrambled so nobody can read it, not even us. A small record links the name in each class to that
+  account. The teacher can see that a name is locked and can unlock it if the password is forgotten.</p>
 <p><b>Assignment grades.</b> When an assignment has ended and the teacher looks at its results, the site saves each student's
 grade for it (the first name and last initial, the grade and how much of each task was done) in that class, so the student can
 see it on the Assignments tab of My Report. Like other class records, it is reached with the student's name and class code.</p>
