@@ -2927,8 +2927,25 @@ function stuDetail(key) {
   const b = ncShow(`<h2 id="nc-h">${esc(a.name)}</h2><p>${esc($('rng').selectedOptions[0].text)} · ${Math.round(a.minutes * 10) / 10} min · ${a.attempts} answers · accuracy ${pct(a.correct, a.attempts) ?? '–'}%</p>
     <div class="tw" style="margin:0"><table><thead><tr><th>Game</th><th class="num">Min</th><th class="num">Answers</th><th class="num">Accuracy</th><th class="num pc">Days</th><th class="pc" style="padding-left:16px">Practiced</th></tr></thead><tbody>${Object.entries(g).map(([id, x]) => row(id, x)).join('')}</tbody></table></div>
     <p style="margin:12px 0 4px">Latest sessions:</p><div class="tw" style="margin:0"><table><tbody>${days.map(r => `<tr><td>${esc(fmtDate(r.dateMs) || fmtDay(r.date))}</td><td>${cellText({ k: 'game' }, r)}</td>${td(r.minutes + ' min')}${td(accCell(r.acc))}</tr>`).join('')}</tbody></table></div>
+    <p id="lk-line" style="margin:12px 0 0;color:var(--muted)"></p>
     <div class="row"><button class="btn ghost" type="button" data-ncclose="1">Close</button></div>`);
   b.querySelector('div[role=dialog]').style.width = 'min(720px, 100%)';
+  lockLine(key, a.name);
+}
+// NAME LOCK (2026-12-07): students lock their name with a password (sid_claims/<code>_<sid>, made on the home page).
+// The teacher sees it here and can Unlock it (forgot password, or someone else took the name); the student then makes a new password.
+async function lockLine(sid, name) {
+  const el = $('lk-line'), code = S.code; if (!el || !code || code === WORLD || PREVIEW || !/^[a-z]{2,16}$/.test(sid)) { if (el) el.hidden = true; return; }
+  el.textContent = 'Checking the password lock…';
+  let d;
+  try { d = await run(({ fs, db }) => fs.getDoc(fs.doc(db, 'sid_claims', code + '_' + sid))); } catch { el.textContent = ''; return; }
+  if (!d.exists()) { el.textContent = '🔓 No password yet. Anyone who types this name can use it. The student locks it from the home page.'; return; }
+  el.innerHTML = `🔒 Locked with a password since ${esc(fmtDate(d.data().at && d.data().at.toMillis ? d.data().at.toMillis() : 0) || 'recently')}. <button class="btn ghost" type="button" id="lk-unlock" style="margin-left:8px">🔓 Unlock</button>`;
+  $('lk-unlock').onclick = async () => {
+    if (!confirm(`Unlock ${name}? Use this when they forgot their password or someone else took the name. Their progress stays; they make a new password next time they sign in.`)) return;
+    try { await run(({ fs, db }) => fs.deleteDoc(fs.doc(db, 'sid_claims', code + '_' + sid))); el.textContent = '🔓 Unlocked. Tell the student to sign in on the home page and make a new password.'; }
+    catch (e) { el.textContent = "Couldn't unlock: " + errText(e); }
+  };
 }
 // what a practice record says the student worked on: keys, levels, skills, Brainwaves areas, time signatures… (same fields as the admin summary)
 function recDetail(m, r) {

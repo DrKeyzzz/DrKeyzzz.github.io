@@ -823,11 +823,37 @@ service cloud.firestore {
         && d.get('coin_day', '2000-01-01') is string && d.get('coin_day', '2000-01-01').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.updated_at == request.time;
     }
+    // ================= Name locks (added 2026-12-07) =================
+    // sid_claims/<CLASS CODE or none>_<sid> = { uid, login, name, at }: a student who made a password owns that name in that class.
+    // Accounts are Firebase Email/Password with a made-up address (never a real email; email_verified is false, so signedIn() and
+    // isTeacher() stay false for them). Anyone may read one claim by its exact id (a new device looks up the login); an account may
+    // claim a free name for itself; nobody changes one; the student, the class's teacher or the admin may delete it (Unlock).
+    // ownsSid: a write for a claimed name must come from the claiming account. Names with no claim work exactly as before.
+    function ownsSid(code, sid) {
+      return !exists(/databases/$(database)/documents/sid_claims/$(code + '_' + sid))
+        || (request.auth != null && get(/databases/$(database)/documents/sid_claims/$(code + '_' + sid)).data.uid == request.auth.uid);
+    }
+    match /sid_claims/{id} {
+      allow get: if true;
+      allow create: if request.auth != null
+        && id.matches('^([A-Z0-9]{3,10}|none)_[a-z]{2,16}$')
+        && request.resource.data.keys().hasOnly(['uid', 'login', 'name', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.login == request.auth.token.email
+        && request.resource.data.name is string && request.resource.data.name.size() <= 24
+        && request.resource.data.at == request.time
+        && (id.split('_')[0] == 'none' || exists(/databases/$(database)/documents/classes/$(id.split('_')[0])));
+      allow delete: if isAdmin()
+        || (request.auth != null && resource.data.uid == request.auth.uid)
+        || (isTeacher() && id.split('_')[0] != 'none'
+            && get(/databases/$(database)/documents/classes/$(id.split('_')[0])).data.ownerEmail == request.auth.token.email);
+    }
+
     match /avatars/{docId} {
       allow get: if true;
-      allow create: if avatarOk(docId, request.resource.data)
+      allow create: if avatarOk(docId, request.resource.data) && ownsSid(docId.split('_')[0], docId.split('_')[1])
         && request.resource.data.get('coins', 0) <= 30 && request.resource.data.get('points', 0) <= 600 && request.resource.data.get('stars', 0) <= 30 && request.resource.data.get('encores', 0) <= 1;
-      allow update: if avatarOk(docId, request.resource.data)
+      allow update: if avatarOk(docId, request.resource.data) && ownsSid(docId.split('_')[0], docId.split('_')[1])
         && request.resource.data.sid == resource.data.sid
         && request.resource.data.get('coins', 0) <= resource.data.get('coins', 0) + 30
         && request.resource.data.get('points', 0) <= resource.data.get('points', 0) + 600

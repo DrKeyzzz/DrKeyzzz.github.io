@@ -370,7 +370,7 @@
   .who { max-width: 980px; margin: 0 auto 28px; background: var(--card); border: 1px solid var(--card-border); border-radius: 18px; padding: 18px 20px; }
   .who h2 { margin: 0 0 4px; font-size: 13px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
   .who p { margin: 0; color: var(--muted); }
-  .who form { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr) minmax(0, 1fr) auto; gap: 10px 12px; align-items: end; margin-top: 12px; }
+  .who form { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.7fr) minmax(0, .8fr) minmax(0, 1.5fr) auto; gap: 10px 12px; align-items: end; margin-top: 12px; }
   .who label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); min-width: 0; }
   .who input[type="text"] { font: 600 17px var(--f-ui); color: var(--text); background: var(--bg); border: 1px solid var(--card-border); border-radius: 10px; padding: 11px 12px 8px; width: 100%; }
   .who input[type="text"]:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
@@ -408,6 +408,16 @@
   .who form.solo-mode .code, .who form.solo-mode .more { display: none; }
   .who .gbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; font-size: 16px; }
   .who .err:empty { display: none; }
+  .who form.solo-mode { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.6fr) auto; }
+  .who input[type="password"] { font: 600 17px var(--f-ui); color: var(--text); background: var(--bg); border: 1px solid var(--card-border); border-radius: 10px; padding: 11px 12px 8px; width: 100%; }
+  .who input[type="password"]:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .who .pwhelp { grid-column: 1 / -1; font-size: 14px; margin: 0; }
+  .who .pwhelp .add { font-size: 14px; padding: 0; text-decoration: underline; }
+  .who form.lock { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--gold); border-radius: 14px; grid-template-columns: none; }
+  .who form.lock[hidden] { display: none; }
+  .who form.lock .lk-t { flex: 1 1 260px; color: var(--muted); } .who form.lock .lk-t b { color: var(--text); }
+  .who form.lock input { width: 210px; flex: 0 1 210px; }
+  .who form.lock .err { flex-basis: 100%; margin: 0; }
   .who .gbar[hidden], .who [hidden] { display: none; }
   body.welcome { padding-bottom: 16px; }
   body.welcome header { padding: 28px 0 22px; }
@@ -422,6 +432,8 @@
     body.welcome header { padding: 12px 0 10px; } body.welcome h1 { font-size: 30px; } body.welcome .staff { display: none; }
     body.welcome .who { padding: 14px; } .who .tlink, body.welcome .mtgfb-foot { display: none; }
     .who form.solo-mode { grid-template-columns: minmax(0, 1fr) 110px; } .who form.solo-mode button[type=submit] { grid-column: 1 / -1; }
+    body.welcome #who-help { display: none; } body.welcome .who .err { margin-top: 2px; font-size: 14px; } body.welcome .who form { gap: 8px 10px; margin-top: 8px; } .who .pwhelp { font-size: 13px; }
+    .who form .pw { grid-column: 1 / -1; } .who form.lock input { flex-basis: 100%; width: 100%; }
   }
   /* signed in: "Hi Maya!" with rank, streak and a big Continue into the last game played */
   .hi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
@@ -529,6 +541,14 @@
 
   <section class="who" id="who" aria-label="Sign in">
     <div id="who-in" hidden>
+      <!-- name lock (2026-12-07): students who signed in before passwords existed lock their name here, once -->
+      <form class="lock" id="lock" hidden autocomplete="off" novalidate>
+        <span class="lk-t"><b>🔒 Lock your account</b> <span id="lock-why">Make a password so only you can use your name. Your progress stays.</span></span>
+        <input type="password" id="lock-pass" maxlength="40" autocomplete="new-password" placeholder="Password (6+ letters)" aria-label="Password">
+        <button type="button" class="add" id="lock-sugg">Make one up</button>
+        <button type="submit" id="lock-go">Lock it</button>
+        <span class="err" id="lock-err" role="alert"></span>
+      </form>
       <div class="hi">
         <div>
           <h2 class="hello" id="hi-name">Hi!</h2>
@@ -569,8 +589,10 @@
         <form id="who-form" autocomplete="off" novalidate>
           <label class="code" for="w-code">Class code<input type="text" id="w-code" maxlength="7" autocapitalize="characters" spellcheck="false" placeholder="From your teacher"></label>
           <label for="w-first">First name<input type="text" id="w-first" maxlength="15" autocapitalize="words" spellcheck="false"></label>
-          <label for="w-init">Last initial<input type="text" id="w-init" maxlength="1" autocapitalize="characters" spellcheck="false"></label>
+          <label for="w-init">Last initial<input type="text" id="w-init" maxlength="2" autocapitalize="characters" spellcheck="false"></label>
+          <label class="pw" for="w-pass">Password<input type="password" id="w-pass" maxlength="40" autocomplete="new-password" spellcheck="false" placeholder="6+ letters"></label>
           <button type="submit" id="w-go" data-tip="Save your name so every game remembers you">Start</button>
+          <p class="pwhelp" id="w-pwhelp">New here? Make up a password (or <button class="add" type="button" id="w-sugg">use one we make up</button>). It locks your name so only you can use it. Already have one? Type it.</p>
           <input type="checkbox" id="w-solo" hidden>
           <div class="more" id="w-more"><button class="add" type="button" id="w-add" data-tip="In more than one class? Add another code (up to 3)">+ Add another class</button></div>
         </form>
@@ -1109,6 +1131,68 @@ function renderHub(p) {
   tipIds();
 }
 
+// ---------- NAME LOCK (2026-12-07): a password-protected account owns the student's name in each class ----------
+// Firebase Email/Password account with a made-up address (never shown or emailed). sid_claims/<CODE or none>_<sid> = { uid, login, name, at }.
+// The rules refuse avatar saves for a claimed name unless they come from that account (shared/mtg-avatar.snippet.html sends its token).
+// Names without a claim keep working exactly as before. Teachers unlock a name on the dashboard (deletes the claim).
+const CLAIM_DOMAIN = 'students.musictheoryacademy.org';
+const NET_MSG = "Couldn't reach the internet. Check your connection and try again.";
+const LOCKED_MSG = "That name is locked with a password. Check your password, or ask your teacher to unlock it. Different student with the same name? Type two letters of your last name (like Qu).";
+let fbaP = null;
+function fbAuth() {
+  fbaP = fbaP || Promise.all([fb(), import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js')])
+    .then(async ([f, am]) => { const auth = am.getAuth(f.db.app); await auth.authStateReady(); return { ...f, am, auth }; })
+    .catch(e => { fbaP = null; throw e; });
+  return fbaP;
+}
+const suggestPw = () => { const A = ['blue', 'fast', 'calm', 'loud', 'happy', 'brave', 'sunny', 'jazzy', 'cool', 'tiny'], B = ['tuba', 'oboe', 'harp', 'drum', 'flute', 'cello', 'piano', 'banjo', 'horn', 'bass'];
+  const r = n => crypto.getRandomValues(new Uint32Array(1))[0] % n; return `${A[r(A.length)]}-${B[r(B.length)]}-${10 + r(90)}`; };
+// sid + the class codes (none = 'none'): sign in to the account that owns them, or make one; then claim every free name for it
+async function lockIn(sid, name, codes, pw, keepUid) {
+  const { fs, db, am, auth } = await wait(fbAuth());
+  const ids = (codes.length ? codes : ['none']).map(c => c + '_' + sid);
+  const snaps = await wait(Promise.all(ids.map(id => fs.getDoc(fs.doc(db, 'sid_claims', id)))));
+  const owners = [...new Set(snaps.filter(d => d.exists()).map(d => d.data().uid))];
+  let user = auth.currentUser;
+  if (owners.length > 1) throw new Error("That name is locked by different accounts in your classes. Ask your teacher to unlock it.");
+  if (owners.length) {
+    if (!user || user.uid !== owners[0]) {
+      if (!pw) throw new Error('Type your password.');
+      const login = snaps.find(d => d.exists()).data().login;
+      try { user = (await wait(am.signInWithEmailAndPassword(auth, login, pw))).user; }
+      catch (x) { const c = String(x.code || ''); throw new Error(/too-many/.test(c) ? 'Too many tries. Wait a few minutes, or ask your teacher.' : /credential|password|user-not-found|invalid-email/.test(c) ? LOCKED_MSG : NET_MSG); }
+    }
+  } else if (!(user && keepUid && user.uid === keepUid)) {
+    if (!pw || pw.length < 6) throw new Error('Make a password with at least 6 letters or numbers (or tap "use one we make up").');
+    const login = `${sid}.${String(codes[0] || 'none').toLowerCase()}.${Math.random().toString(36).slice(2, 7)}@${CLAIM_DOMAIN}`;
+    try { if (user) await am.signOut(auth); user = (await wait(am.createUserWithEmailAndPassword(auth, login, pw))).user; }
+    catch (x) { const c = String(x.code || ''); throw new Error(/weak-password/.test(c) ? 'Pick a longer password (at least 6 letters or numbers).' : /operation-not-allowed|configuration/.test(c) ? 'Passwords are not switched on yet. Tell your teacher.' : NET_MSG); }
+  }
+  const free = ids.filter((id, i) => !snaps[i].exists());
+  if (free.length) {
+    const b = fs.writeBatch(db);
+    free.forEach(id => b.set(fs.doc(db, 'sid_claims', id), { uid: user.uid, login: user.email, name, at: fs.serverTimestamp() }));
+    try { await wait(b.commit()); } catch { throw new Error("Someone just took that name. Ask your teacher to unlock it."); }
+  }
+  return { uid: user.uid };
+}
+// signed in before passwords existed, or this device lost the sign-in: show the Lock card
+let lockNeed = null;   // null = not checked yet
+async function checkLock(p) {
+  if (!p) { lockNeed = null; return; }
+  if (!p.uid) { lockNeed = 'new'; return; }
+  try { const { auth } = await fbAuth(); lockNeed = auth.currentUser && auth.currentUser.uid === p.uid ? '' : 'again'; } catch { lockNeed = ''; }
+}
+function showLock(p) {
+  const f = $('lock'); if (!f) return;
+  if (p && !p.uid) lockNeed = 'new'; else if (p && lockNeed === 'new') lockNeed = '';
+  f.hidden = !p || !lockNeed;
+  if (lockNeed === 'again') $('lock-why').textContent = 'Type your password so this computer keeps saving your avatar and progress.';
+  else $('lock-why').textContent = 'Make a password so only you can use your name. Your progress stays.';
+  $('lock-sugg').hidden = lockNeed === 'again';
+}
+async function signOutLock() { try { if (fbaP) { const { am, auth } = await fbaP; await am.signOut(auth); } } catch {} }
+
 function render(focus) {
   const p = getProfile(), guest = !p && isGuest();
   if (p || guest) wStep = '';
@@ -1117,6 +1201,7 @@ function render(focus) {
   $('who').setAttribute('aria-label', p ? 'Your games' : 'Sign in');
   if (window.MTGMsgBoot) MTGMsgBoot();   // Message my teacher (msg/student-msg.js): shows when the class has messages on
   renderHub(p);
+  showLock(p);
   if (p) {
     $('who-name').textContent = displayName(p);
     const cs = classesOf(p);
@@ -1135,10 +1220,11 @@ async function submit(e) {
   const codes = [...new Set(boxes.map(b => cleanCode(b.value)).filter(Boolean))];   // blank extra boxes and repeats don't count
   err.textContent = '';
   if (!/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ' -]{0,14}$/.test(first)) { err.textContent = 'Enter your first name (letters only).'; $('w-first').focus(); return; }
-  if (!/^[A-Z]$/.test(init)) { err.textContent = 'Enter the first letter of your last name.'; $('w-init').focus(); return; }
+  if (!/^[A-Z]{1,2}$/.test(init)) { err.textContent = 'Enter the first letter of your last name.'; $('w-init').focus(); return; }
+  const pw = $('w-pass').value;
   const classes = [];
   if (!solo) {
-    if (!codes.length) { err.textContent = 'Enter the class code from your teacher, or check "I\'m not in a class."'; $('w-code').focus(); return; }
+    if (!codes.length) { err.textContent = 'Enter the class code from your teacher.'; $('w-code').focus(); return; }
     $('w-go').disabled = true; $('w-go').textContent = 'Checking…';
     try {
       const { fs, db } = await fb(), ds = await wait(Promise.all(codes.map(c => fs.getDoc(fs.doc(db, 'classes', c)))));
@@ -1152,7 +1238,16 @@ async function submit(e) {
     } catch { err.textContent = "Couldn't check the code. Check your internet connection and try again."; return; }
     finally { $('w-go').disabled = false; $('w-go').textContent = 'Start'; }
   }
-  setProfile(withClasses({ first, init }, classes));
+  // name lock: the password opens (or makes) the account that owns this name in each class
+  const was = getProfile(), keep = was && sidOf(was) === sidOf({ first, init }) ? was.uid : '';
+  if (!keep && !pw) { err.textContent = 'Type your password, or make one up to lock your name.'; $('w-pass').focus(); return; }
+  $('w-go').disabled = true; $('w-go').textContent = 'Checking…';
+  let acct;
+  try { acct = await lockIn(sidOf({ first, init }), `${first.charAt(0).toUpperCase()}${first.slice(1)} ${init}.`, classes.map(c => c.code), pw, keep); }
+  catch (x) { err.textContent = x.message || NET_MSG; $('w-pass').focus(); return; }
+  finally { $('w-go').disabled = false; $('w-go').textContent = 'Start'; }
+  $('w-pass').value = '';
+  setProfile(withClasses({ first, init, uid: acct.uid }, classes));
   render();
 }
 // keep the class names current, the way the games do (a deleted class is dropped; with none left the student stays signed in with no class)
@@ -1218,7 +1313,7 @@ function showStep() {
   $('who-form').classList.toggle('solo-mode', solo);
   $('w-solo').checked = solo; $('w-code').disabled = solo; syncAdd();
   $('w-step-h').textContent = solo ? 'Save my progress' : 'Join your class';
-  $('who-help').textContent = solo ? 'Type your first name and the first letter of your last name. Every game will remember you on this computer.' : 'Type the code your teacher gave you, then your name.';
+  $('who-help').textContent = solo ? 'Type your first name, the first letter of your last name and a password. Every game will remember you.' : 'Type the code your teacher gave you, your name and your password.';
 }
 function goStep(st) { wStep = st; $('w-error').textContent = ''; showStep(); setTimeout(() => $(st === 'class' ? 'w-code' : st === 'solo' ? 'w-first' : 'w-pick-class').focus(), 30); }
 $('w-pick-class').addEventListener('click', () => goStep('class'));
@@ -1226,7 +1321,24 @@ $('w-pick-solo').addEventListener('click', () => goStep('solo'));
 $('w-back').addEventListener('click', () => { wStep = ''; $('w-error').textContent = ''; if (getProfile()) render(); else goStep(''); });
 $('w-guest').addEventListener('click', () => { try { sessionStorage.setItem(GUEST_KEY, '1'); } catch {} render(); scrollTo(0, 0); const g = document.querySelector('.game'); if (g) g.focus({ preventScroll: true }); });
 $('w-save').addEventListener('click', () => { try { sessionStorage.removeItem(GUEST_KEY); } catch {} render(); goStep(''); });
-$('who-switch').addEventListener('click', () => openForm(false));
+$('who-switch').addEventListener('click', () => { signOutLock(); openForm(false); });
+$('w-pwhelp').addEventListener('click', e => { if (e.target.id !== 'w-sugg') return; const v = suggestPw(); $('w-pass').type = 'text'; $('w-pass').value = v;
+  $('w-pwhelp').innerHTML = `Your password is <b>${v}</b>. Write it down! <button class="add" type="button" id="w-sugg">Another one</button>`; });
+$('lock-sugg').addEventListener('click', () => { const v = suggestPw(); $('lock-pass').type = 'text'; $('lock-pass').value = v; $('lock-err').textContent = 'Your password is ' + v + '. Write it down!'; });
+$('lock').addEventListener('submit', async e => {
+  e.preventDefault();
+  const p = getProfile(), pw = $('lock-pass').value, er = $('lock-err'); if (!p) return;
+  er.textContent = '';
+  if (pw.length < 6) { er.textContent = 'At least 6 letters or numbers.'; $('lock-pass').focus(); return; }
+  $('lock-go').disabled = true; $('lock-go').textContent = 'Locking…';
+  try {
+    const a = await lockIn(sidOf(p), displayName(p), savedOf(p).map(c => c.code), pw, p.uid || '');
+    setProfile({ ...p, uid: a.uid }); lockNeed = ''; $('lock-pass').value = ''; render();
+  } catch (x) {
+    er.textContent = /locked with a password/.test(x.message) && lockNeed === 'new' ? 'Someone already locked the name ' + displayName(p) + ' in your class. Ask your teacher to unlock it, then lock it with your own password.' : x.message;
+  } finally { $('lock-go').disabled = false; $('lock-go').textContent = 'Lock it'; }
+});
+checkLock(getProfile()).then(() => render());
 $('who-class-btn').addEventListener('click', () => openForm(true));
 $('who-class').addEventListener('change', e => { if (e.target.id === 'who-pick') switchClass(e.target.value); });
 // a sign-in made in a game in another tab shows up here too
