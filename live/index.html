@@ -1306,6 +1306,9 @@ window.addEventListener('load', draw, { once: true });
 .mav-perch.mav-dizzy::after{content:'💫';position:absolute;left:50%;top:-6%;font-size:min(28px,40%);transform:translateX(-50%);animation:mav-dz .5s linear infinite}
 @keyframes mav-dz{0%{transform:translateX(-80%) rotate(0)}50%{transform:translateX(-20%) rotate(180deg)}100%{transform:translateX(-80%) rotate(360deg)}}
 .mav-perch .head,.mav-perch .root>path{touch-action:none}
+
+/* ✏️ on the corner avatar: tap here to edit your avatar (2026-12-09, David: show where the avatar is edited) */
+.mav-edit{position:absolute;right:-6px;top:-6px;z-index:2;width:18px;height:18px;border-radius:50%;background:#ffc85c;font-size:10px;line-height:18px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.4);pointer-events:none}
 </style>
 <script id="mtg-avatar" data-mount="nav.top" data-perch="">
 /* Avatar, build step 1 (added 2026-11-16; spec: Claude outputs/avatar-spec.md). A small cartoon avatar sits right after the
@@ -1598,14 +1601,16 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = s => Ma
     };
     let glasses = G[L.glasses];
     // brimmed caps (2026-12-07): forward = brim out to the side; backwards (look.hatBack) = brim behind the head, sticking up, with the snapback strap at the front
+    // hat colors (2026-12-09, David): look.hatC recolors the plain hats (Cap, Baseball Cap, Beanie); the darker trim is worked out from it
+    const hcOk = /^[0-9a-f]{6}$/.test(L.hatC || ''), HC = d => hcOk ? '#' + L.hatC : d, HC2 = d => hcOk ? shade('#' + L.hatC, .72) : d;
     const capD = (c1, c2, logo) => L.hatBack
       ? `<path d="M33 19 Q50 2 67 19 Q50 13 33 19Z" fill="${c2}"/><path d="M29.5 31 Q30.5 13 50 13 Q69.5 13 70.5 31Z" fill="${c1}"/><path d="M40 16.5 Q50 13.6 60 16.5 M36 22.5 Q50 19 64 22.5" fill="none" stroke="${c2}" stroke-width=".8" opacity=".7"/><path d="M45 31 Q45 25.5 50 25.5 Q55 25.5 55 31Z" fill="${c2}"/><path d="M46.4 31 Q46.4 27.4 50 27.4 Q53.6 27.4 53.6 31Z" fill="${hc}"/><circle cx="50" cy="13.5" r="1.6" fill="${c2}"/>`
       : `<path d="M29.5 31 Q30.5 13 50 13 Q69.5 13 70.5 31Z" fill="${c1}"/><path d="M40 16.5 Q50 13.6 60 16.5 M36 22.5 Q50 19 64 22.5" fill="none" stroke="${c2}" stroke-width=".8" opacity=".7"/>${logo}<path d="M50 27.5 L82 29.5 Q83 34 67 34 L50 32Z" fill="${c2}"/><circle cx="50" cy="13.5" r="1.6" fill="${c2}"/>`;
     const HT = {
       none: '',
-      beanie: `<path d="M28.5 33 Q28.5 11 50 11 Q71.5 11 71.5 33Z" fill="#e8590c"/><rect x="27.5" y="29" width="45" height="7" rx="3" fill="#c2410c"/><circle cx="50" cy="9" r="4.5" fill="#fff"/>`,
-      cap: capD('#4f7cff', '#2f55d4', ''),
-      bball: capD('#e03131', '#a61e1e', `<text x="50" y="24.5" font-size="8.5" font-weight="900" text-anchor="middle" fill="#fff">♪</text>`),   // Baseball Cap (David 2026-12-07)
+      beanie: `<path d="M28.5 33 Q28.5 11 50 11 Q71.5 11 71.5 33Z" fill="${HC('#e8590c')}"/><rect x="27.5" y="29" width="45" height="7" rx="3" fill="${HC2('#c2410c')}"/><circle cx="50" cy="9" r="4.5" fill="#fff"/>`,
+      cap: capD(HC('#4f7cff'), HC2('#2f55d4'), ''),
+      bball: capD(HC('#e03131'), HC2('#a61e1e'), `<text x="50" y="24.5" font-size="8.5" font-weight="900" text-anchor="middle" fill="#fff">♪</text>`),   // Baseball Cap (David 2026-12-07)
       phones: `<path d="M27 42 Q27 13 50 13 Q73 13 73 42" fill="none" stroke="#222" stroke-width="3.2"/><rect x="23" y="36" width="8" height="14" rx="3.5" fill="#ff4d6d"/><rect x="69" y="36" width="8" height="14" rx="3.5" fill="#ff4d6d"/>`,
       tophat: `<rect x="35" y="-2" width="30" height="24" rx="2" fill="#151520"/><rect x="35" y="16" width="30" height="4" fill="#9b6bff"/><ellipse cx="50" cy="22.5" rx="23" ry="4" fill="#151520"/>`,
       dcrown: `<path d="M31 22 L31 6 L40 14 L50 1 L60 14 L69 6 L69 22Z" fill="#cdf3ff" stroke="#5cc4e8" stroke-width="1"/><path d="M31 18 H69" stroke="#8fdcf5" stroke-width="1.2"/><path d="M50 9 L53 13 L50 17 L47 13Z" fill="#fff" stroke="#7ad4f0" stroke-width=".6"/><circle cx="39.5" cy="17" r="1.6" fill="#e8fbff"/><circle cx="60.5" cy="17" r="1.6" fill="#e8fbff"/><path class="mav-tw" d="M58 5 l.7 1.7 1.7 .7 -1.7 .7 -.7 1.7 -.7 -1.7 -1.7 -.7 1.7 -.7Z" fill="#fff"/><path class="mav-tw mav-tw2" d="M36 9 l.6 1.4 1.4 .6 -1.4 .6 -.6 1.4 -.6 -1.4 -1.4 -.6 1.4 -.6Z" fill="#fff"/>`,   // Diamond Crown (Practice Hero, 2026-11-18)
@@ -1777,7 +1782,7 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = s => Ma
 
   // ---------- the look: saved on this device, and online for signed-in students ----------
   var DEF = { skin: 2, face: 'round', eyes: 'big', brows: 'arch', browC: 0, nose: 'dot', mouth: 'smile', hair: 'curly', hairC: 1, cover: 'none', glasses: 'none', beard: 'none',
-    top: 'hoodie', topC: 0, pantC: 0, hat: 'none', gear: 'none', bg: 'none', pet: 'none', outfit: 'none', idle: 'bounce', happy: 'hop', aww: 'shrug', dance: 'groove', aura: 'none', fx: 'none', glow: 'none', dogC: 0, petC: 0, hero: 'none', gear2: 'none', hatBack: 0 };   // aura / fx / glow: Star Vault (2026-11-18)
+    top: 'hoodie', topC: 0, pantC: 0, hat: 'none', gear: 'none', bg: 'none', pet: 'none', outfit: 'none', idle: 'bounce', happy: 'hop', aww: 'shrug', dance: 'groove', aura: 'none', fx: 'none', glow: 'none', dogC: 0, petC: 0, hero: 'none', gear2: 'none', hatBack: 0, hatC: 'none' };   // hatC = a hat color as 6 hex digits (no #), 'none' = the hat's own color   // aura / fx / glow: Star Vault (2026-11-18)
   var TOPS = [['hoodie', 'Hoodie'], ['tee', 'Tee'], ['jacket', 'Jacket']];   // the free tops (the Store adds more later)
   var pick = function(a){ return a[Math.floor(Math.random() * a.length)]; };
   function randomLook(){
@@ -1998,9 +2003,9 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = s => Ma
   }
   function drawAll(){
     var r = rankNow(), c = tier(r);
-    corner.innerHTML = '<span class="mav-cf">' + avatar(look, { crop: 1, label: 'Your avatar' }) + '</span>' + (P ? '<span class="mav-rk" aria-hidden="true"><svg viewBox="0 0 18 20"><path d="M9 1 L16.5 4 V10 Q16.5 16 9 19 Q1.5 16 1.5 10 V4 Z" fill="' + c + '" stroke="#141a30" stroke-width="1.6"/></svg><b' + (r >= 9 ? ' class="two"' : '') + '>' + (r + 1) + '</b></span>' : '') + (P && W.encores ? '<span class="mav-encb" style="background:' + encCol(W.encores) + '">' + (W.encores <= 3 ? encMark(W.encores) : '★' + W.encores) + '</span>' : '');
+    corner.innerHTML = '<span class="mav-edit" aria-hidden="true">✏️</span><span class="mav-cf">' + avatar(look, { crop: 1, label: 'Your avatar' }) + '</span>' + (P ? '<span class="mav-rk" aria-hidden="true"><svg viewBox="0 0 18 20"><path d="M9 1 L16.5 4 V10 Q16.5 16 9 19 Q1.5 16 1.5 10 V4 Z" fill="' + c + '" stroke="#141a30" stroke-width="1.6"/></svg><b' + (r >= 9 ? ' class="two"' : '') + '>' + (r + 1) + '</b></span>' : '') + (P && W.encores ? '<span class="mav-encb" style="background:' + encCol(W.encores) + '">' + (W.encores <= 3 ? encMark(W.encores) : '★' + W.encores) + '</span>' : '');
     corner.style.borderColor = c; corner.style.boxShadow = r >= 7 ? '0 0 10px ' + c : '';
-    corner.title = P ? 'Rank ' + (r + 1) + ': ' + RANKS[r][1] + '. Click to change your avatar or open the Store' : corner.title;
+    corner.title = P ? 'Rank ' + (r + 1) + ': ' + RANKS[r][1] + '. ✏️ Tap to edit your avatar and open the Locker' : corner.title;
     corner.dataset.idle = look.idle;
     if (dlg && dlg.open) { drawBig(); drawWallet(); }
     perchDraw();
@@ -2566,7 +2571,9 @@ function voice({ pitch = 280, glide = 1, f1 = 700, f2 = 1200, f1b, f2b, dur = .1
     var html = '';
     if (tab === 'clothes') html = '<div class="mav-grid">' + itemsOf('top').map(function(x){ return card(x); }).join('') + '</div>' + rowsHtml(CLOTHROWS);
     else if (tab === 'moves') html = MOVE_SLOTS.map(function(m){ return '<div class="mav-sec">' + m[1] + '</div><div class="mav-grid">' + itemsOf(m[0]).map(function(x){ return card(x); }).join('') + '</div>'; }).join('');
-    else if (tab === 'hat' && /^(cap|bball)$/.test(shown().hat)) html = '<div class="mav-cls-tabs" style="margin:4px 0 10px"><button type="button" data-do="hatback" class="' + (draft.hatBack ? 'on' : '') + '" aria-pressed="' + !!draft.hatBack + '">🔄 Wear it backwards</button></div><div class="mav-grid">' + itemsOf(tab).map(function(x){ return card(x); }).join('') + '</div>';
+    else if (tab === 'hat' && /^(cap|bball|beanie)$/.test(shown().hat)) html = '<div class="mav-cls-tabs" style="margin:4px 0 10px;align-items:center">' + (/^(cap|bball)$/.test(shown().hat) ? '<button type="button" data-do="hatback" class="' + (draft.hatBack ? 'on' : '') + '" aria-pressed="' + !!draft.hatBack + '">🔄 Wear it backwards</button>' : '')
+      + '<span style="font-weight:800;font-size:13px">🎨 Hat color</span>' + ['none', 'e03131', 'ff6fb5', 'ffb020', 'f5d36b', '3ccf9a', '2fbfa0', '4f8bff', '7c4dff', '1b1420', 'f1f3f5'].map(function(c){ return '<button type="button" class="mav-sw' + ((draft.hatC || 'none') === c ? ' on' : '') + '" data-k="hatC" data-v="' + c + '" title="' + (c === 'none' ? 'Its own color' : '#' + c) + '" style="width:24px;height:24px;background:' + (c === 'none' ? 'conic-gradient(#e03131,#ffb020,#3ccf9a,#4f8bff,#e03131)' : '#' + c) + '"></button>'; }).join('')
+      + '<input type="color" class="mav-hatcol" value="#' + (/^[0-9a-f]{6}$/.test(draft.hatC || '') ? draft.hatC : 'e03131') + '" title="Any color" aria-label="Any hat color" style="width:34px;height:28px;border:0;background:none;padding:0;cursor:pointer"></div><div class="mav-grid">' + itemsOf(tab).map(function(x){ return card(x); }).join('') + '</div>';
     else if (tab === 'gear' && owns({ slot: 'perk', id: 'hands2' })) html = '<div class="mav-cls-tabs" style="margin:4px 0 10px"><button type="button" data-do="hand" data-v="1" class="' + (gearHand === 1 ? 'on' : '') + '">🤚 Hand 1</button><button type="button" data-do="hand" data-v="2" class="' + (gearHand === 2 ? 'on' : '') + '">🤚 Hand 2</button></div><div class="mav-grid">' + itemsOf(tab).map(function(x){ return card(x); }).join('') + '</div>';
     else html = '<div class="mav-grid">' + itemsOf(tab).map(function(x){ return card(x); }).join('') + '</div>';
     return html;
@@ -2631,6 +2638,8 @@ function voice({ pitch = 280, glide = 1, f1 = 700, f2 = 1200, f1b, f2b, dur = .1
       dlg = document.createElement('dialog'); dlg.className = 'mav-dlg'; dlg.setAttribute('aria-label', 'Your avatar and the Store');
       document.body.appendChild(dlg);
       dlg.addEventListener('close', function(){ trying = null; if (JSON.stringify(look) !== JSON.stringify(undoLook)) act(look.happy); });
+      dlg.addEventListener('input', function(e){ if (e.target.classList && e.target.classList.contains('mav-hatcol')) { draft.hatC = e.target.value.slice(1).toLowerCase(); commit(); drawBig(); } });   // any hat color (2026-12-09)
+      dlg.addEventListener('change', function(e){ if (e.target.classList && e.target.classList.contains('mav-hatcol')) render(); });
       dlg.addEventListener('click', function(e){
         var b = e.target.closest('button'); if (!b) { var rvo = e.target.closest('.mav-rev'); if (rvo && rvo.innerHTML) { rvo.innerHTML = ''; return; }   // tap anywhere on the unlock screen to go back (2026-11-19)
           if (e.target === dlg) dlg.close(); return; }
