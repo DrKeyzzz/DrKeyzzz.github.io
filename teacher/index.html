@@ -351,7 +351,7 @@
   <div id="main" hidden>
     <div class="who"><span id="who"></span><button class="btn ghost sm" type="button" id="signout">Sign out</button></div>
 
-    <section class="card" aria-labelledby="c-head">
+    <section class="card" id="c-card" aria-labelledby="c-head">
       <h2 id="c-head">Class</h2>
       <p class="pick-hint" id="pick-hint">Tap a class to give it an assignment.</p>
       <label class="f" for="cls" id="cls-label">Assign to<select id="cls"></select></label>
@@ -694,7 +694,9 @@ const liveAssigns = (c, today, key) => { const m = c && c.hub_assignment, seen =
 const mainOf = (L, today) => L.filter(a => a.start <= today).sort((x, y) => x.end.localeCompare(y.end))[0] || L[0] || null;
 const legacyKey = a => { const stable = v => Array.isArray(v) ? '[' + v.map(stable) + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => k + ':' + stable(v[k])) + '}' : JSON.stringify(v); return [a.start, a.end, stable(a.tasks)].join('|'); };
 // + New assignment starts with no class picked: the teacher taps one
-const S = { email: '', classes: [], code: APARAMS.has('new') && !TESTMODE ? '' : APARAMS.get('code') || '', when: 'today', tasks: [newTask()] };
+// Inside the dashboard (embed=1) the class comes from its "Viewing class" menu (2026-12-09, David: no second class pick).
+const EMBED = APARAMS.get('embed') === '1';
+const S = { email: '', classes: [], code: APARAMS.has('new') && !TESTMODE && !EMBED ? '' : APARAMS.get('code') || '', when: 'today', tasks: [newTask()] };
 const cls = () => S.classes.find(c => c.code === S.code);
 // Classes are picked by tapping their card (2026-11-15). Not while one saved assignment is open for editing, and the
 // test maker keeps its own Class menu.
@@ -758,6 +760,7 @@ async function loadClasses() {
   $('pick-hint').hidden = !canPick();
   $('pick-hint').textContent = cls() ? 'Tap a different class to switch.' : 'Tap a class to give it an assignment.';
   $('form').hidden = !cls();
+  $('c-card').hidden = !TESTMODE && EMBED && !!cls();   // the dashboard's top menu already picked it
   if (!S.classes.length && !$('classes').querySelector('.msg')) $('classes').innerHTML = '<li>You have no classes yet. <a href="all/?newclass=1" target="_top">➕ Make a class</a> on the All games dashboard.</li>';
   pickClass();
   if (!TESTMODE && APARAMS.has('code') && !APARAMS.has('new') && !cls()) $('classes').innerHTML = '<li class="msg">The selected class is unavailable.</li>';   // + New assignment starts unpicked on purpose
