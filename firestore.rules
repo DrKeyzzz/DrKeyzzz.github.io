@@ -1089,6 +1089,7 @@ service cloud.firestore {
       allow update: if resultOk(request.resource.data) && resultId == request.resource.data.test + '_' + request.resource.data.sid
         && request.resource.data.test == resource.data.test && request.resource.data.sid == resource.data.sid
         && request.resource.data.student.lower() == resource.data.student.lower()
+        && (!('clef' in resource.data) || request.resource.data.get('clef', '') == resource.data.clef)   // the clef stays for every try
         // SECURITY H1 (2026-11-17): the best is the test's own measure (accuracy, or score for a points test), so best_acc and
         // best_score can't be set apart from it. The real fix is the device sign-in (step 2): only that device may change it.
         && request.resource.data.best == (testDoc(request.resource.data.test).grade == 'score' ? request.resource.data.best_score : request.resource.data.best_acc)
@@ -1102,7 +1103,7 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/tests/$(id)).data;
     }
     function resultOk(d) {
-      return d.keys().hasOnly(['test', 'class_code', 'owner', 'game', 'sid', 'student', 'tries', 'best', 'best_acc', 'best_score', 'updated_at'])
+      return d.keys().hasOnly(['test', 'class_code', 'owner', 'game', 'sid', 'student', 'tries', 'best', 'best_acc', 'best_score', 'clef', 'updated_at'])
         && d.test is string && d.test.size() >= 1 && d.test.size() <= 40
         && exists(/databases/$(database)/documents/tests/$(d.test))
         && testDoc(d.test).open == true
@@ -1117,6 +1118,8 @@ service cloud.firestore {
         && d.best is int && d.best >= 0 && d.best <= 1000000
         && d.best_acc is int && d.best_acc >= 0 && d.best_acc <= 100
         && d.best_score is int && d.best_score >= 0 && d.best_score <= 1000000
+        // "Student picks" clef (2026-12-09): only on a test whose clef is 'pick'
+        && (!('clef' in d) || (d.clef in ['treble', 'alto', 'bass', 'grand', 'mixed'] && testDoc(d.test).settings.get('clef', '') == 'pick'))
         && d.updated_at == request.time;
     }
 

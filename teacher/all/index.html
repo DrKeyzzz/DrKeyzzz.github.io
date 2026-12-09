@@ -1700,18 +1700,20 @@ function testBook(res) {
 }
 async function loadTestRows() {
   if (TEST_MODES[S.testId]) { const res = await fetchClassResults(); return S.testId === '__all' ? testOverview(res) : testBook(res); }
-  COLS.tests = TEST_COLS; DEFAULT_SORT.tests = { k: 'best', dir: -1 };
   const t = curTest();
+  // "Student picks" clef test (2026-12-09): a Clef column with each student's clef
+  COLS.tests = t && t.settings && t.settings.clef === 'pick' ? [TEST_COLS[0], { k: 'clef', h: 'Clef', t: 's' }, ...TEST_COLS.slice(1)] : TEST_COLS; DEFAULT_SORT.tests = { k: 'best', dir: -1 };
   return (PREVIEW ? SAMPLE.tests : await fetchResults()).map(r => ({ ...r, grade: gradeOf(r.acc, t) }));
 }
 async function fetchResults() {
   const t = curTest(); if (!t) return [];
   return run(async ({ fs, db }) => (await fs.getDocs(resultsQuery(fs, db, t))).docs.map(d => resultRow(d, t)));
 }
+const CLEF_NAME = { treble: 'Treble', alto: 'Alto', bass: 'Bass', grand: 'Grand staff', mixed: 'Mixed' };
 const resultsQuery = (fs, db, t) => fs.query(fs.collection(db, 'test_results'), fs.where('test', '==', t.id), fs.where('owner', '==', S.email));
 function resultRow(d, t) {
   const r = d.data();
-  return { id: d.id, game: t.game, name: r.student || 'Student', best: num(r.best), unit: t.grade === 'score' ? '' : '%', acc: r.tries ? num(r.best_acc) : null, tries: num(r.tries), dateMs: toMs(r.updated_at), st: num(r.best) > 0 ? 'Finished' : (Date.now() - toMs(r.updated_at) < 20 * 60000 ? 'Playing now' : 'Started') };
+  return { id: d.id, game: t.game, name: r.student || 'Student', best: num(r.best), unit: t.grade === 'score' ? '' : '%', acc: r.tries ? num(r.best_acc) : null, tries: num(r.tries), clef: CLEF_NAME[r.clef] || '', dateMs: toMs(r.updated_at), st: num(r.best) > 0 ? 'Finished' : (Date.now() - toMs(r.updated_at) < 20 * 60000 ? 'Playing now' : 'Started') };
 }
 function testSummary(rows) {
   if (S.testId === '__all') return `${rows.length} test${rows.length === 1 ? '' : 's'} in this class. Click a test's name to see its results.`;
