@@ -334,6 +334,7 @@
     .task .tg, .task .ts { grid-column: 1 / -1; }
   }
   @media (max-width: 420px) { .dates { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .also { margin-top: 14px; } .alsolist { display: flex; flex-wrap: wrap; gap: 8px 16px; } .alsolist .cc { opacity: .6; font-size: 12px; }   /* Also give to (2026-12-09) */
 </style>
 </head>
 <body>
@@ -392,6 +393,8 @@
         </div>
         <p class="hint">Leave Opens and Closes empty for a test that is open whenever "Available" is checked. Fill them in to schedule it: students can only start it between those times (your computer's time zone). Pick the game and its settings above. In Scale Quest, open Settings and choose your scales. Students start the test from a card on the home page.</p>
       </fieldset>
+      <fieldset class="asgonly also" id="alsobox" hidden><legend>Also give to</legend><div class="alsolist" id="alsolist"></div>
+        <p class="hint">Each class gets its own copy (same tasks and dates), with its own grades.</p></fieldset>
       <div class="row actions">
         <button class="btn" type="submit" id="save">Save assignment</button>
         <a class="btn ghost asgonly" href="./all/#grades" id="manage" hidden>Manage assignments</a>
@@ -803,7 +806,16 @@ function pickClass() {
   if (requested && !a) msg('This assignment is unavailable. Return to Assignments and reload the class.');
   renderWhen(); renderTasks(); renderClasses();
   S.initialTasks = a ? S.tasks.map(t => JSON.stringify({ ...t, open: false })) : [];
+  renderAlso(a);
 }
+// "Also give to": the teacher's other classes, only for a new assignment (2026-12-09)
+S.also = new Set();
+function renderAlso(editing) {
+  const others = TESTMODE || editing ? [] : S.classes.filter(x => x.code !== S.code);
+  $('alsobox').hidden = !others.length;
+  $('alsolist').innerHTML = others.map(x => `<label class="cb"><input type="checkbox" data-also="${esc(x.code)}"${S.also.has(x.code) ? ' checked' : ''}> ${esc(x.name)} <span class="cc">${esc(x.code)}</span></label>`).join('');
+}
+$('alsolist').addEventListener('change', e => { const k = e.target.dataset.also; if (!k) return; if (e.target.checked) S.also.add(k); else S.also.delete(k); });
 
 // ---------- the form ----------
 function renderWhen() {
@@ -982,26 +994,10 @@ async function saveTest(c) {
   } catch (err) { msg(errText(err, true)); }
   finally { $('save').disabled = false; $('save').textContent = 'Create test'; }
 }
-$('form').addEventListener('submit', async e => {
-  e.preventDefault();
-  const c = cls(); if (!c) return;
-  if (TESTMODE) return saveTest(c);
-  if ($('save').disabled || (APARAMS.has('assignment') && !S.originalAssignment)) return;
-  const b = build();
-  if (b.err) {
-    msg(b.err);
-    if (b.focus) $(b.focus).focus();
-    else if (b.set) { const row = $('tasks').querySelectorAll('.task')[b.row], box = row.querySelector('[data-sets]'); S.tasks[b.row].open = box.open = true; const c = row.querySelector(`[data-s="${b.set}"]`); if (c) c.focus(); }
-    else if (b.row != null) $('tasks').querySelectorAll('input[data-k="goal"]')[b.row].focus();
-    return;
-  }
-  $('save').disabled = true; $('save').textContent = 'Saving…'; msg('');
-  const original = S.originalAssignment;
-  const id = original?.id || crypto.randomUUID();
-  const now = Date.now();
-  try {
-    const { fs, db } = await fbAuth();
-    const patch = await fs.runTransaction(db, async tx => {
+// one class's copy of the assignment (the class being edited, or an 'Also give to' class with original = null and its own id)
+async function saveTo(c, b, original, id, now) {
+  const { fs, db } = await fbAuth();
+  return fs.runTransaction(db, async tx => {
       const ref = fs.doc(db, 'classes', c.code);
       const fresh = (await tx.get(ref)).data();
       if (!fresh) throw new Error('This class is unavailable.');
@@ -1030,11 +1026,39 @@ $('form').addEventListener('submit', async e => {
       tx.update(ref, patch);
       patch.hub_assignment = main;
       return patch;
-    });
+  });
+}
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const c = cls(); if (!c) return;
+  if (TESTMODE) return saveTest(c);
+  if ($('save').disabled || (APARAMS.has('assignment') && !S.originalAssignment)) return;
+  const b = build();
+  if (b.err) {
+    msg(b.err);
+    if (b.focus) $(b.focus).focus();
+    else if (b.set) { const row = $('tasks').querySelectorAll('.task')[b.row], box = row.querySelector('[data-sets]'); S.tasks[b.row].open = box.open = true; const c = row.querySelector(`[data-s="${b.set}"]`); if (c) c.focus(); }
+    else if (b.row != null) $('tasks').querySelectorAll('input[data-k="goal"]')[b.row].focus();
+    return;
+  }
+  $('save').disabled = true; $('save').textContent = 'Saving…'; msg('');
+  const original = S.originalAssignment;
+  const id = original?.id || crypto.randomUUID();
+  const now = Date.now();
+  try {
+    const patch = await saveTo(c, b, original, id, now);
     Object.assign(c, patch);
+    // Also give to (2026-12-09): a new copy in each checked class, with its own id, grades and End/Delete
+    const done = [c.name], failed = [];
+    for (const code of original ? [] : [...S.also].filter(x => x !== c.code)) {
+      const c2 = S.classes.find(x => x.code === code); if (!c2) continue;
+      try { Object.assign(c2, await saveTo(c2, b, null, crypto.randomUUID(), now)); done.push(c2.name); } catch (err2) { failed.push(c2.name); }
+    }
+    S.also = new Set();
     APARAMS.set('assignment', id);   // keep the one just saved open (several can be queued now)
     APARAMS.delete('new'); pickClass();
-    msg(`Saved for ${c.name}.${b.a.start > dayKey() ? ' Students see it from ' + toDate(b.a.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + '.' : ''}`, true);
+    if (failed.length) msg(`Saved for ${done.join(', ')}. Could not save for ${failed.join(', ')}: try again from that class.`);
+    else msg(`Saved for ${done.join(', ')}.${b.a.start > dayKey() ? ' Students see it from ' + toDate(b.a.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + '.' : ''}`, true);
     if (APARAMS.get('embed') === '1') parent.postMessage({ type: 'mtg-assign-saved', code: c.code, id }, location.origin);
   } catch (err) { msg(errText(err, true)); }
   finally { $('save').disabled = false; $('save').textContent = 'Save assignment'; }
