@@ -529,6 +529,7 @@
   }
 .q .qmin{margin:6px 0 0;font-size:12px;opacity:.75}   /* 2026-12-03 */
 .q .qall{display:block;margin-top:8px;font-size:13px;font-weight:600;opacity:.85;color:inherit}   /* My Report Assignments tab link (2026-12-01) */
+@media (max-width:480px){.mtg-amp{display:none}}   /* 'My Report & Avatar' (2026-12-09) */
 </style>
 </head>
 <body>
@@ -561,7 +562,7 @@
         </div>
       </div>
       <div class="row">
-        <a class="report" href="report/" data-tip="See your badges, scores and progress in every game"><span aria-hidden="true">🏆</span> My Report</a>
+        <a class="report" href="report/" data-tip="See your badges, scores and progress in every game, and ✏️ edit your avatar"><span aria-hidden="true">🏆</span> My Report<span class="mtg-amp"> &amp; Avatar</span></a>
         <span id="mtg-msg-slot" data-btn="ghost" data-popup="1"></span>
         <button class="ghost" type="button" id="who-class-btn" data-tip="See or change your class codes">My classes</button>
         <button class="ghost" type="button" id="who-switch" data-tip="Sign in as a different student on this computer">Not you? Switch student</button>

@@ -323,7 +323,7 @@ if (SCREEN) {
 // Student page
 // =====================================================================================
 const p = getProfile();
-const shell = inner => `<div class="wrap"><nav class="top"><a class="pill" href="${HOME}">← Music Theory Academy</a><a class="pill" href="${HOME}report/">My Report</a><span class="grow"></span>${PREVIEW ? '<span class="chip gold">Preview: pretend class, saved only in this browser</span>' : ''}</nav>${inner}
+const shell = inner => `<div class="wrap"><nav class="top"><a class="pill" href="${HOME}">← Music Theory Academy</a><a class="pill" href="${HOME}report/">My Report<span class="mtg-amp"> &amp; Avatar</span></a><span class="grow"></span>${PREVIEW ? '<span class="chip gold">Preview: pretend class, saved only in this browser</span>' : ''}</nav>${inner}
   <p class="dim small" style="margin:0">Live Class · <a href="/privacy/" style="color:inherit">Privacy</a> · <a href="teach/" style="color:inherit">Teachers: run Live Class</a>${typeof leadLink === 'function' ? leadLink() : ''}</p></div>`;
 if (!p) { app.innerHTML = shell(`<section class="card stack"><h1>Live Class</h1><p>Sign in on the home page first, with your class code. Then come back here.</p><p><a class="btn pri" href="${HOME}">Go to the home page</a></p><p class="muted small" style="margin:0">Are you the teacher? <a href="teach/">Run Live Class here</a>.</p></section>`); return; }
 if (!p.classCode || !p.classOwner) { app.innerHTML = shell(`<section class="card stack"><h1>Live Class</h1><p>Live Class needs your class code. On the home page, open your name and add your teacher's class code.</p><p><a class="btn pri" href="${HOME}">Go to the home page</a></p></section>`); return; }
@@ -1309,6 +1309,7 @@ window.addEventListener('load', draw, { once: true });
 
 /* ✏️ on the corner avatar: tap here to edit your avatar (2026-12-09, David: show where the avatar is edited) */
 .mav-edit{position:absolute;right:-6px;top:-6px;z-index:2;width:18px;height:18px;border-radius:50%;background:#ffc85c;font-size:10px;line-height:18px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.4);pointer-events:none}
+@media (max-width:480px){.mtg-amp{display:none}}   /* the header's 'My Report & Avatar' becomes 'My Report' on phones (2026-12-09) */
 </style>
 <script id="mtg-avatar" data-mount="nav.top" data-perch="">
 /* Avatar, build step 1 (added 2026-11-16; spec: Claude outputs/avatar-spec.md). A small cartoon avatar sits right after the

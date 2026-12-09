@@ -1826,6 +1826,7 @@ boot();
 
 /* ✏️ on the corner avatar: tap here to edit your avatar (2026-12-09, David: show where the avatar is edited) */
 .mav-edit{position:absolute;right:-6px;top:-6px;z-index:2;width:18px;height:18px;border-radius:50%;background:#ffc85c;font-size:10px;line-height:18px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.4);pointer-events:none}
+@media (max-width:480px){.mtg-amp{display:none}}   /* the header's 'My Report & Avatar' becomes 'My Report' on phones (2026-12-09) */
 </style>
 <script id="mtg-avatar" data-mount=".wrap > .top" data-perch="">
 /* Avatar, build step 1 (added 2026-11-16; spec: Claude outputs/avatar-spec.md). A small cartoon avatar sits right after the
