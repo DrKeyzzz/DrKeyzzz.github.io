@@ -393,8 +393,8 @@
         </div>
         <p class="hint">Leave Opens and Closes empty for a test that is open whenever "Available" is checked. Fill them in to schedule it: students can only start it between those times (your computer's time zone). Pick the game and its settings above. In Scale Quest, open Settings and choose your scales. Students start the test from a card on the home page.</p>
       </fieldset>
-      <fieldset class="asgonly also" id="alsobox" hidden><legend>Also give to</legend><div class="alsolist" id="alsolist"></div>
-        <p class="hint">Each class gets its own copy (same tasks and dates), with its own grades.</p></fieldset>
+      <fieldset class="also" id="alsobox" hidden><legend>Also give to</legend><div class="alsolist" id="alsolist"></div>
+        <p class="hint" id="alsohint">Each class gets its own copy (same tasks and dates), with its own grades.</p></fieldset>
       <div class="row actions">
         <button class="btn" type="submit" id="save">Save assignment</button>
         <a class="btn ghost asgonly" href="./all/#grades" id="manage" hidden>Manage assignments</a>
@@ -789,7 +789,7 @@ function pickClass() {
     $('ended-note').hidden = !a?.ended_ms;
   }
   if (EDIT && !S.editStarted) { S.editStarted = true; loadEdit(); }
-  if (TESTMODE) { if (!S.testInit) { S.testInit = true; S.tasks = [{ ...newTask(), game: 'scale', settings: setsFrom('scale'), open: true }]; } renderTasks(); renderClasses(); return; }
+  if (TESTMODE) { if (!S.testInit) { S.testInit = true; S.tasks = [{ ...newTask(), game: 'scale', settings: setsFrom('scale'), open: true }]; } renderTasks(); renderClasses(); renderAlso(null); return; }
   if (a && DATE_RE.test(a.start) && DATE_RE.test(a.end) && Array.isArray(a.tasks) && a.tasks.length) {
     S.tasks = a.tasks.slice(0, 3).map(t => { const game = GNAME[t.game] ? t.game : 'any';
       return { game, skills: skillsOf(t).filter(x => hasSkill(t.game, x)).slice(0, 12), goal: t.goal, unit: unitOf(t), settings: setsFrom(game, t.settings), open: false }; });
@@ -811,7 +811,8 @@ function pickClass() {
 // "Also give to": the teacher's other classes, only for a new assignment (2026-12-09)
 S.also = new Set();
 function renderAlso(editing) {
-  const others = TESTMODE || editing ? [] : S.classes.filter(x => x.code !== S.code);
+  const others = editing || (TESTMODE && EDIT) ? [] : S.classes.filter(x => x.code !== S.code);   // tests too (David 2026-12-09), not when editing one
+  $('alsohint').textContent = TESTMODE ? 'Each class gets its own copy of the test, with its own results.' : 'Each class gets its own copy (same tasks and dates), with its own grades.';
   $('alsobox').hidden = !others.length;
   $('alsolist').innerHTML = others.map(x => `<label class="cb"><input type="checkbox" data-also="${esc(x.code)}"${S.also.has(x.code) ? ' checked' : ''}> ${esc(x.name)} <span class="cc">${esc(x.code)}</span></label>`).join('');
 }
@@ -986,8 +987,15 @@ async function saveTest(c) {
   }
   $('save').disabled = true; $('save').textContent = 'Saving…'; msg('');
   try {
-    await run(({ fs, db }) => fs.addDoc(fs.collection(db, 'tests'), { name, game: t.game, class_code: c.code, owner: S.email, settings, grade: $('t-grade').value, tries: +$('t-tries').value, open: $('t-open').checked, ...(from ? { opens_at: fs.Timestamp.fromDate(from) } : {}), ...(to ? { closes_at: fs.Timestamp.fromDate(to) } : {}), created_at: fs.serverTimestamp() }));
-    msg(`Test "${name}" saved for ${c.name}.${!$('t-open').checked ? ' It is switched off. Turn it on from the Tests tab.' : from && from > new Date() ? ' It opens ' + from.toLocaleString() + '.' : ' Students see it on the home page now.'}`, true);
+    // Also give to (2026-12-09): the same test is created once per checked class, each with its own results
+    const done = [], failed = [];
+    for (const cc of [c, ...[...S.also].filter(x => x !== c.code).map(x => S.classes.find(y => y.code === x)).filter(Boolean)]) {
+      try { await run(({ fs, db }) => fs.addDoc(fs.collection(db, 'tests'), { name, game: t.game, class_code: cc.code, owner: S.email, settings, grade: $('t-grade').value, tries: +$('t-tries').value, open: $('t-open').checked, ...(from ? { opens_at: fs.Timestamp.fromDate(from) } : {}), ...(to ? { closes_at: fs.Timestamp.fromDate(to) } : {}), created_at: fs.serverTimestamp() })); done.push(cc.name); }
+      catch (err) { if (cc === c) throw err; failed.push(cc.name); }
+    }
+    S.also = new Set(); renderAlso(null);
+    if (failed.length) msg(`Test "${name}" saved for ${done.join(', ')}. Could not save for ${failed.join(', ')}: try again from that class.`);
+    else msg(`Test "${name}" saved for ${done.join(', ')}.${!$('t-open').checked ? ' It is switched off. Turn it on from the Tests tab.' : from && from > new Date() ? ' It opens ' + from.toLocaleString() + '.' : ' Students see it on the home page now.'}`, true);
     $('t-from').value = $('t-to').value = '';
     $('t-name').value = '';
     try { parent.postMessage({ type: 'mtg-test-saved' }, location.origin); } catch {}
