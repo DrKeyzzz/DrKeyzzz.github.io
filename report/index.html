@@ -1864,7 +1864,7 @@ boot();
     brows:[['arch','Arched'],['flat','Straight'],['thick','Thick'],['none','None']],
     nose:[['dot','Dot'],['button','Button'],['none','None']],
     mouth:[['smile','Smile'],['grin','Big grin'],['o','Ooh'],['smirk','Smirk'],['tongue','Silly'],['braces','Braces']],   // Braces: David 2026-11-18
-    hair:[['short','Short'],['buzz','Buzz'],['curly','Curly'],['afro','Afro'],['long','Long'],['longcurly','Long curly'],['braids','Braids'],['bun','Bun'],['spiky','Spiky'],['swoop','Swoop'],['part','Side part'],['waves','Waves'],['bob','Bob'],['bald','None']],
+    hair:[['short','Short'],['buzz','Buzz'],['curly','Curly'],['afro','Afro'],['long','Long'],['longcurly','Long curly'],['braids','Braids'],['bun','Bun'],['spiky','Spiky'],['swoop','Swoop'],['part','Side part'],['waves','Waves'],['bob','Bob'],['ponytail','Ponytail'],['pigtails','Pigtails'],['mohawk','Mohawk'],['locs','Locs'],['twists','Twists'],['wavy','Long wavy'],['bob2','Long bob'],['sidepart','Neat part'],['bald','None']],
     cover:[['none','None'],['hijab','Hijab'],['wrap','Head wrap'],['turban','Turban'],['patka','Patka'],['kippah','Kippah'],['kufi','Kufi'],['durag','Durag'],['scarf','Headscarf']],
     glasses:[['none','None'],['round','Round'],['square','Square'],['shades','Aviator shades']],
     beard:[['none','None'],['stubble','Stubble'],['mustache','Mustache'],['goatee','Goatee'],['short','Short beard'],['full','Full beard']],   // David 2026-11-16; same color as the hair
@@ -1975,7 +1975,10 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = s => Ma
   var PETNAME = { dog: 'Biscuit', cat: 'Whiskers', bird: 'Kiwi', bunny: 'Clover', hamster: 'Peanut', fish: 'Bubbles', turtle: 'Shelly' };
   var PETIC = { dog: '🐶', cat: '🐱', bird: '🐦', bunny: '🐰', hamster: '🐹', fish: '🐠', turtle: '🐢' };
   function avatar(L, o = {}) {
-    const u = 'a' + (++uid), sk = SKIN[L.skin] || SKIN[2], hc = HAIRC[L.hairC], tc = TOPC[L.topC];
+    const u = 'a' + (++uid), sk = SKIN[L.skin] || SKIN[2], tc = TOPC[L.topC];
+    // hair color (2026-12-09): look.hairHex (6 hex, any color from the wheel) wins over the swatch; two-tone = look.hair2 + look.hairTone
+    const hc = /^[0-9a-f]{6}$/.test(L.hairHex || '') ? '#' + L.hairHex : HAIRC[L.hairC];
+    const h2 = /^[0-9a-f]{6}$/.test(L.hair2 || '') ? '#' + L.hair2 : '', tone = h2 && /^(streaks|tips|ombre|roots)$/.test(L.hairTone || '') ? L.hairTone : '';
     let pc = PANTC[L.pantC];
     const dk = shade(sk, .82), line = '#1b1420';
     const rank = o.rank || 0, OUT = L.outfit && L.outfit !== 'none' ? L.outfit : null;
@@ -2010,6 +2013,16 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = s => Ma
       if (L.hair === 'braids') hairBack += [29, 71].map(x => [46, 52, 58, 64, 70].map(y => `<circle cx="${x}" cy="${y}" r="3.4" fill="${hc}" stroke="${shade(hc, .7)}" stroke-width=".6"/>`).join('')).join('');
     }
     const hijabC = tc === '#f1f3f5' ? '#c9b6e4' : shade(tc, .75);
+    let hf = hc;   // the hair's fill: one color, or a two-tone gradient / streak pattern (beards stay the base color)
+    if (tone) {
+      const id = u + 'hg';
+      defs += tone === 'ombre' ? `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="${hc}"/><stop offset="1" stop-color="${h2}"/></linearGradient>`
+        : tone === 'tips' ? `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".62" stop-color="${hc}"/><stop offset=".72" stop-color="${h2}"/></linearGradient>`
+        : tone === 'roots' ? `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".22" stop-color="${h2}"/><stop offset=".34" stop-color="${hc}"/></linearGradient>`
+        : `<pattern id="${id}" width="7" height="60" patternUnits="userSpaceOnUse" patternTransform="rotate(18)"><rect width="7" height="60" fill="${hc}"/><rect width="2.2" height="60" fill="${h2}"/></pattern>`;
+      hf = `url(#${id})`;
+      hairBack = hairBack.split(`fill="${hc}"`).join(`fill="${hf}"`);
+    }
     if (L.cover === 'hijab') hairBack += `<path d="M24 44 Q23 13 50 13 Q77 13 76 44 L80 72 Q50 82 20 72Z" fill="${hijabC}"/>`;
     // more head coverings (2026-11-19, David 'more head coverings'): cloth follows the top color like the hijab
     if (!OUT && L.cover === 'scarf') hairBack += `<path d="M65.5 47 L70.5 56.5 L66.8 57.2Z M65.5 47 L63.4 56.8 L60.6 55.6Z" fill="${shade(hijabC, .85)}"/><circle cx="65.5" cy="47" r="2.6" fill="${shade(hijabC, .9)}"/>`;
@@ -2087,9 +2100,18 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = s => Ma
         part: `<path d="M29 39Q28 17 49 16Q73 14 72 39Q66 34 64 25Q52 31 37 27Q33 31 29 39Z"/><path d="M60 18Q55 24 38 24" fill="none" stroke="${shade(hc, .78)}" stroke-width="1.2"/>`,
         waves: `<path d="M29 40Q24 23 38 17Q51 11 64 17Q77 23 71 41Q65 32 60 25Q49 24 41 30Q34 34 29 40Z"/>`,
         bob: `<path d="M28 43Q25 21 41 16Q49 13 58 16Q75 21 72 43L68 48Q70 34 60 25Q50 25 37 29Q30 36 32 48Z"/>`,
+        // 8 new styles (2026-12-09, from Claude outputs/hair-studio-preview.html)
+        ponytail: `<path d="M66 30 Q80 34 76 52 Q73 60 70 54 Q74 44 66 38Z"/><path d="M29.5 37 Q29 17 50 17 Q71 17 70.5 37 Q61 26 50 26 Q39 26 29.5 37Z"/><circle cx="67" cy="31" r="2.4" fill="#ff6fb5"/>`,
+        pigtails: `<path d="M27 34 Q16 40 20 56 Q26 50 29 42Z M73 34 Q84 40 80 56 Q74 50 71 42Z"/><path d="M29.5 37 Q29 17 50 17 Q71 17 70.5 37 Q61 26 50 26 Q39 26 29.5 37Z"/><circle cx="28.5" cy="36" r="2.2" fill="#ff6fb5"/><circle cx="71.5" cy="36" r="2.2" fill="#ff6fb5"/>`,
+        mohawk: `<path d="M44 26 L42 8 L47 14 L50 4 L53 14 L58 8 L56 26 Q50 24 44 26Z"/><path d="M31 36 Q31 24 44 22 L44 27 Q36 28 31 36Z M69 36 Q69 24 56 22 L56 27 Q64 28 69 36Z" opacity=".35"/>`,
+        locs: `<path d="M29.5 37 Q29 17 50 17 Q71 17 70.5 37 Q61 26 50 26 Q39 26 29.5 37Z"/>` + [28, 31, 34, 66, 69, 72].map((x, i) => `<rect x="${x - 1.6}" y="30" width="3.2" height="${24 + (i % 3) * 4}" rx="1.6"/>`).join(''),
+        twists: [[33, 25], [39, 20], [46, 17], [54, 17], [61, 20], [67, 25], [30, 32], [70, 32]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.6"/><circle cx="${x}" cy="${y - 4}" r="3"/>`).join(''),
+        wavy: `<path d="M28 36 Q28 15 50 15 Q72 15 72 36 Q75 44 71 50 Q74 58 69 64 Q66 56 66 44 L66 32 Q50 26 34 32 L34 44 Q34 56 31 64 Q26 58 29 50 Q25 44 28 36Z"/>`,
+        bob2: `<path d="M27 44 Q25 16 50 16 Q75 16 73 44 L73 50 Q68 52 66 46 L66 32 Q50 26 34 32 L34 46 Q32 52 27 50Z"/>`,
+        sidepart: `<path d="M29.5 39 Q28 16 48 16 Q72 15 70.5 36 Q66 26 54 25 L44 25 Q36 28 33 31 Q30 34 29.5 39Z"/><path d="M44 17 L44 25" stroke="rgba(0,0,0,.25)" stroke-width="1"/>`,
         bald: '',
       };
-      if (showHair || OUT) front += `<g fill="${hc}">${H[L.hair]}</g>`;
+      if (showHair || OUT) front += `<g fill="${hf}">${H[L.hair]}</g>`;
     }
     if (!OUT && L.cover === 'hijab') front += `<path d="M28.5 38 Q29 16 50 16 Q71 16 71.5 38 Q63 24.5 50 24.5 Q37 24.5 28.5 38Z" fill="${hijabC}"/>`;
     if (!OUT && L.cover === 'wrap') front += `<path d="M28 35 Q25 9 50 7 Q76 8 72 35 Q62 23.5 50 25.5 Q38 23.5 28 35Z" fill="#ffb020"/><path d="M30 26 Q50 15 70 26 M33 18 Q50 9 67 18" fill="none" stroke="#e8590c" stroke-width="2.2"/><circle cx="62" cy="10" r="5" fill="#ffb020" stroke="#e8590c" stroke-width="1.5"/>`;
@@ -2097,7 +2119,7 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = s => Ma
       front += `<path d="M27.5 37 Q24.5 12 50 7.5 Q75.5 12 72.5 37 Q67 30.5 58.5 28.5 L50 32 L41.5 28.5 Q33 30.5 27.5 37Z" fill="${hijabC}"/>`
         + `<path d="M31.5 27 Q41 26 50 29.5 Q59 26 68.5 27 M30.5 20.5 Q41 19.5 50 23.5 Q59 19.5 69.5 20.5 M34 14 Q42 13 50 17 Q58 13 66 14" fill="none" stroke="${tf}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`; }
     if (!OUT && L.cover === 'patka') front += `<path d="M29.5 38 Q29 17.5 50 17.5 Q71 17.5 70.5 38 Q62 27 50 28 Q38 27 29.5 38Z" fill="${hijabC}"/><circle cx="50" cy="14.5" r="6.5" fill="${hijabC}"/><path d="M45 17.5 Q50 21 55 17.5" fill="none" stroke="${shade(hijabC, .78)}" stroke-width="1.3"/><path d="M33 31 Q50 22 67 31" fill="none" stroke="${shade(hijabC, .78)}" stroke-width="1.1"/>`;
-    if (!OUT && L.cover === 'kippah') { const ky = { afro: -8, curly: -4, spiky: -5, waves: -3, bun: -1, swoop: -1, part: -1 }[L.hair] || 0;
+    if (!OUT && L.cover === 'kippah') { const ky = { afro: -8, curly: -4, spiky: -5, waves: -3, bun: -1, swoop: -1, part: -1, mohawk: -6, twists: -4, wavy: -1 }[L.hair] || 0;
       front += `<g transform="translate(0 ${ky})"><path d="M38.5 21.5 Q39 15 50 14.6 Q61 15 61.5 21.5 Q50 24 38.5 21.5Z" fill="${shade(hijabC, .8)}"/><path d="M39.5 21 Q50 23.2 60.5 21" fill="none" stroke="#f5c542" stroke-width="1" stroke-dasharray="1.6 1.2"/></g>`; }
     if (!OUT && L.cover === 'kufi') { const ky = { afro: -6, curly: -3, spiky: -3, waves: -2 }[L.hair] || 0;
       front += `<g transform="translate(0 ${ky})"><path d="M30.2 31.5 Q29.6 15 50 14.2 Q70.4 15 69.8 31.5 Q50 27 30.2 31.5Z" fill="#f4f1e8"/><path d="M30.6 29.2 Q50 24.6 69.4 29.2" fill="none" stroke="${shade(hijabC, .8)}" stroke-width="2.4"/>`
@@ -2299,7 +2321,7 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = s => Ma
 
   // ---------- the look: saved on this device, and online for signed-in students ----------
   var DEF = { skin: 2, face: 'round', eyes: 'big', brows: 'arch', browC: 0, nose: 'dot', mouth: 'smile', hair: 'curly', hairC: 1, cover: 'none', glasses: 'none', beard: 'none',
-    top: 'hoodie', topC: 0, pantC: 0, hat: 'none', gear: 'none', bg: 'none', pet: 'none', outfit: 'none', idle: 'bounce', happy: 'hop', aww: 'shrug', dance: 'groove', aura: 'none', fx: 'none', glow: 'none', dogC: 0, petC: 0, hero: 'none', gear2: 'none', hatBack: 0, hatC: 'none' };   // hatC = a hat color as 6 hex digits (no #), 'none' = the hat's own color   // aura / fx / glow: Star Vault (2026-11-18)
+    top: 'hoodie', topC: 0, pantC: 0, hat: 'none', gear: 'none', bg: 'none', pet: 'none', outfit: 'none', idle: 'bounce', happy: 'hop', aww: 'shrug', dance: 'groove', aura: 'none', fx: 'none', glow: 'none', dogC: 0, petC: 0, hero: 'none', gear2: 'none', hatBack: 0, hatC: 'none', hairHex: 'none', hair2: 'none', hairTone: 'none' };   // hatC = a hat color as 6 hex digits (no #), 'none' = the hat's own color   // aura / fx / glow: Star Vault (2026-11-18)
   var TOPS = [['hoodie', 'Hoodie'], ['tee', 'Tee'], ['jacket', 'Jacket']];   // the free tops (the Store adds more later)
   var pick = function(a){ return a[Math.floor(Math.random() * a.length)]; };
   function randomLook(){
@@ -2413,6 +2435,8 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = s => Ma
   var FS = 'https://firestore.googleapis.com/v1/projects/rhythm-trainer-fc313/databases/(default)/documents/', FKEY = 'AIzaSyDU9vbCWJ4yWuD8bAX984DmQF4dvo13BHs';
   var LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/[?&]avatar=1\b/.test(location.search);
   function toFields(L){ var f = {}; Object.keys(L).forEach(function(k){ f[k] = typeof L[k] === 'number' ? { integerValue: String(L[k]) } : { stringValue: L[k] }; }); return f; }
+  // only the settings that differ from DEF go online (2026-12-09): the rules allow at most 30 look keys and DEF has more; clean() fills the rest back in
+  function slimLook(L){ var o = {}; Object.keys(L).forEach(function(k){ if (L[k] !== DEF[k]) o[k] = L[k]; }); if (!Object.keys(o).length) o.hair = L.hair; return o; }
   function fromFields(f){ var L = {}; Object.keys(f || {}).forEach(function(k){ var v = f[k]; L[k] = 'integerValue' in v ? +v.integerValue : v.stringValue; }); return L; }
   function saveLocal(){ if (!P) return; try { localStorage.setItem(KEY, JSON.stringify({ look: look, w: W, at: Date.now() })); } catch(e){} }
 
@@ -2464,7 +2488,7 @@ function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = s => Ma
     var tf = [{ fieldPath: 'updated_at', setToServerValue: 'REQUEST_TIME' }];
     if (c) tf.push({ fieldPath: 'coins', increment: { integerValue: String(c) } });
     if (p && !seed) tf.push({ fieldPath: 'stars', increment: { integerValue: String(p) } });
-    var fields = { look: { mapValue: { fields: toFields(look) } }, sid: { stringValue: SID }, coin_day: { stringValue: W.day }, coins_today: { integerValue: String(Math.min(60, W.dayCoins)) },
+    var fields = { look: { mapValue: { fields: toFields(slimLook(look)) } }, sid: { stringValue: SID }, coin_day: { stringValue: W.day }, coins_today: { integerValue: String(Math.min(60, W.dayCoins)) },
       owned: { arrayValue: { values: W.owned.slice(0, 300).map(function(k){ return { stringValue: k }; }) } },
       encores: { integerValue: String(W.encores) }, encore_xp: { integerValue: String(Math.round(W.encXP)) }, rank: { integerValue: String(rankNow()) } };
     if (seed) { fields.stars = { integerValue: String(Math.max(0, W.points)) }; p = dPoints; }   // the online Stars total starts from this device's
@@ -2995,7 +3019,7 @@ function voice({ pitch = 280, glide = 1, f1 = 700, f2 = 1200, f1b, f2b, dur = .1
     return rows.map(function(r){
       var label = r[0], k = r[1], kind = r[2], list = r[3], opts;
       if (kind === 'swatch') opts = list.map(function(c, i){
-        var selected = draft[k] === i, name = r[4] ? r[4][i] : label + ' ' + (i + 1);
+        var selected = draft[k] === i && !(k === 'hairC' && /^[0-9a-f]{6}$/.test(draft.hairHex || '')), name = r[4] ? r[4][i] : label + ' ' + (i + 1);
         var value = ' data-k="' + k + '" data-v="' + i + '" aria-pressed="' + selected + '"';
         if (!c) return '<button type="button" class="mav-ch' + (selected ? ' on' : '') + '"' + value + '>' + name + '</button>';
         return '<button type="button" class="mav-sw' + (selected ? ' on' : '') + '"' + value + ' style="background:' + c + '" aria-label="' + name + '" title="' + name + '"></button>';
@@ -3065,7 +3089,16 @@ function voice({ pitch = 280, glide = 1, f1 = 700, f2 = 1200, f1b, f2b, dur = .1
         + VS.map(function(g){ var l = []; g[1].forEach(function(sl){ l = l.concat(itemsOf(sl, 1)); });
           return l.length ? '<div class="mav-vsec">' + g[0] + '</div><div class="mav-grid">' + l.map(function(x){ return card(x); }).join('') + '</div>' : ''; }).join('');
     }
-    if (tab === 'look') return rowsHtml(LOOKROWS);
+    if (tab === 'look') {   // + any hair color and two-tone hair (2026-12-09)
+      var hx = /^[0-9a-f]{6}$/.test(draft.hairHex || '') ? draft.hairHex : HAIRC[draft.hairC].slice(1), h2 = /^[0-9a-f]{6}$/.test(draft.hair2 || '') ? draft.hair2 : 'ff6fb5';
+      var tones = [['none', 'One color'], ['streaks', 'Streaks'], ['tips', 'Tips'], ['ombre', 'Ombre'], ['roots', 'Roots']];
+      var extra = '<div class="mav-row"><div class="mav-lab">Any hair color</div><div class="mav-opts" style="align-items:center"><input type="color" class="mav-haircol" data-hk="hairHex" value="#' + hx + '" aria-label="Pick any hair color" title="Pick any hair color" style="width:44px;height:32px;border:0;background:none;padding:0;cursor:pointer">'
+        + (draft.hairHex && draft.hairHex !== 'none' ? '<button type="button" class="mav-ch" data-k="hairHex" data-v="none">Use a swatch</button>' : '') + '</div></div>'
+        + '<div class="mav-row"><div class="mav-lab">Two-tone</div><div class="mav-opts" style="align-items:center">' + tones.map(function(t){ var on = (draft.hairTone || 'none') === t[0]; return '<button type="button" class="mav-ch' + (on ? ' on' : '') + '" data-k="hairTone" data-v="' + t[0] + '" aria-pressed="' + on + '">' + t[1] + '</button>'; }).join('')
+        + (draft.hairTone && draft.hairTone !== 'none' ? '<input type="color" class="mav-haircol" data-hk="hair2" value="#' + h2 + '" aria-label="Highlight color" title="Highlight color" style="width:44px;height:32px;border:0;background:none;padding:0;cursor:pointer">' : '') + '</div></div>';
+      var rows = rowsHtml(LOOKROWS), at = rows.indexOf('<div class="mav-row"><div class="mav-lab">Beard');
+      return at > 0 ? rows.slice(0, at) + extra + rows.slice(at) : rows + extra;
+    }
     if (tab === 'shop') {
       var f = featured(), brass = ['trumpet', 'trombone', 'horn', 'tuba'], got = brass.filter(function(id){ return W.owned.indexOf('gear:' + id) >= 0; }).length;
       return '<div class="mav-h">FEATURED <small>this week</small></div><div class="mav-feat">' + (f ? card(f, 1) : '')
@@ -3155,7 +3188,9 @@ function voice({ pitch = 280, glide = 1, f1 = 700, f2 = 1200, f1b, f2b, dur = .1
       dlg = document.createElement('dialog'); dlg.className = 'mav-dlg'; dlg.setAttribute('aria-label', 'Your avatar and the Store');
       document.body.appendChild(dlg);
       dlg.addEventListener('close', function(){ trying = null; if (JSON.stringify(look) !== JSON.stringify(undoLook)) act(look.happy); });
-      dlg.addEventListener('input', function(e){ if (e.target.classList && e.target.classList.contains('mav-hatcol')) { draft.hatC = e.target.value.slice(1).toLowerCase(); commit(); drawBig(); } });   // any hat color (2026-12-09)
+      dlg.addEventListener('input', function(e){ if (e.target.classList && e.target.classList.contains('mav-hatcol')) { draft.hatC = e.target.value.slice(1).toLowerCase(); commit(); drawBig(); } });
+      dlg.addEventListener('input', function(e){ var k = e.target.dataset && e.target.dataset.hk; if (k) { draft[k] = e.target.value.slice(1).toLowerCase(); if (k === 'hair2' && (!draft.hairTone || draft.hairTone === 'none')) draft.hairTone = 'streaks'; commit(); drawBig(); } });   // any hair color / highlight (2026-12-09)
+      dlg.addEventListener('change', function(e){ if (e.target.dataset && e.target.dataset.hk) render(); });   // any hat color (2026-12-09)
       dlg.addEventListener('change', function(e){ if (e.target.classList && e.target.classList.contains('mav-hatcol')) render(); });
       dlg.addEventListener('click', function(e){
         var b = e.target.closest('button'); if (!b) { var rvo = e.target.closest('.mav-rev'); if (rvo && rvo.innerHTML) { rvo.innerHTML = ''; return; }   // tap anywhere on the unlock screen to go back (2026-11-19)
@@ -3164,7 +3199,7 @@ function voice({ pitch = 280, glide = 1, f1 = 700, f2 = 1200, f1b, f2b, dur = .1
         if (b.dataset.tab) { tick(); tab = b.dataset.tab; trying = null; render(); dlg.querySelector('.mav-rows').scrollTop = 0; return; }
         if (b.dataset.lo) { tick(); var i = +b.dataset.lo; if (LO[i]) { draft = wearOwned(clean(Object.assign({}, LO[i]))); trying = null; drawBig(1); commit(); } else { LO[i] = Object.assign({}, draft); saveLO(); } render(); return; }
         if (b.dataset.losave) { tick(); LO[+b.dataset.losave] = Object.assign({}, draft); saveLO(); render(); return; }
-        if (b.dataset.k) { var k = b.dataset.k; draft[k] = typeof DEF[k] === 'number' ? +b.dataset.v : b.dataset.v; commit(); render(); return; }
+        if (b.dataset.k) { var k = b.dataset.k; draft[k] = typeof DEF[k] === 'number' ? +b.dataset.v : b.dataset.v; if (k === 'hairC') draft.hairHex = 'none'; if (k === 'hairTone' && draft.hairTone !== 'none' && !/^[0-9a-f]{6}$/.test(draft.hair2 || '')) draft.hair2 = 'ff6fb5'; commit(); render(); return; }
         if (b.dataset.item) {
           var it = ITEMS.filter(function(x){ return key(x) === b.dataset.item; })[0]; if (!it) return;
           if (owns(it) && it.slot === 'perk') { tick(); return; }
