@@ -92,5 +92,14 @@
     return (g ? g.name : 'Any game') + ': ' + what;
   }
   function unit(t) { return t.unit === 'minutes' ? 'min' : t.unit === 'levels' ? 'levels' : 'answers'; }
-  window.MTGAssign = { fnv: fnv, OPEN_END: OPEN_END, GAME: GAME, list: list, aKey: aKey, gid: gid, out: out, pts: pts, history: history, done: done, grade: grade, link: link, title: title, unit: unit };
+  // starting point (2026-12-10): same rule as the home page's asgBase (counts from when this computer first saw an assignment made today)
+  function base(sid, a, i, t, now) {
+    var d = new Date(), td = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    if (!a || !(+a.set_ms) || a.start !== td || t.unit === 'levels' || Date.now() < +a.set_ms) return 0;
+    var K = 'mtg_asgbase_v1:' + sid, m = {}; try { m = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) {}
+    var k = (a.id || a.start + '_' + a.end) + ':' + i;
+    if (!(k in m)) { m[k] = now; try { localStorage.setItem(K, JSON.stringify(m)); } catch (e) {} }
+    return +m[k] || 0;
+  }
+  window.MTGAssign = { base: base, fnv: fnv, OPEN_END: OPEN_END, GAME: GAME, list: list, aKey: aKey, gid: gid, out: out, pts: pts, history: history, done: done, grade: grade, link: link, title: title, unit: unit };
 })();

@@ -991,7 +991,32 @@ async function saveNotes(c, a, rows, out) {
   });
   try { localStorage.setItem(K, sig); } catch {}
 }
-async function loadGrades(c, assignment, through = assignment?.end) {
+// Starting point (2026-12-10, David): an assignment that starts on the day it is made counts only practice AFTER it was saved.
+// Right after Save the dashboard notes each student's count so far that day in classes/<code>/assign_base/<id> = { base: { sid: [n per task] }, at }
+// (owner only), and loadGrades subtracts it. Levels tasks are not changed (they count distinct levels).
+S.bases = {};
+const baseKey = r => String(r.sid || r.name || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 16);
+async function getBase(c, a) {
+  if (PREVIEW || !a || !a.id) return null;
+  if (a.id in S.bases) return S.bases[a.id];
+  try { const d = await run(({ fs, db }) => fs.getDoc(fs.doc(db, 'classes', c.code, 'assign_base', a.id))); S.bases[a.id] = d.exists() ? d.data().base || null : null; }
+  catch { S.bases[a.id] = null; }
+  return S.bases[a.id];
+}
+async function snapBase(code, id) {
+  const c = S.classes.find(x => x.code === code); if (!c) return;
+  const a = [c.hub_assignment, ...(c.hub_assignments || [])].find(x => x && x.id === id), today = ymd(new Date());
+  if (!a || a.start !== today) return;
+  await run(async ({ fs, db }) => {
+    const ref = fs.doc(db, 'classes', code, 'assign_base', id);
+    if ((await fs.getDoc(ref)).exists()) return;   // an edit keeps the first starting point
+    const rows = await loadGrades(c, a, today, true), base = {};
+    rows.forEach(r => { const k = baseKey(r); if (/^[a-z]{2,16}$/.test(k)) base[k] = a.tasks.map((t, i) => t.unit === 'levels' ? 0 : Math.max(0, Math.round(num(r['t' + i])))); });
+    await fs.setDoc(ref, { base, at: fs.serverTimestamp() });
+    S.bases[id] = base;
+  });
+}
+async function loadGrades(c, assignment, through = assignment?.end, noBase = false) {
   if (!assignment) return [];
   if (assignment.ended_ms && assignment.id) {
     const saved = await run(({ fs, db }) => fs.getDoc(fs.doc(db, 'classes', c.code, 'assignment_grades', assignment.id)));
@@ -1035,9 +1060,11 @@ async function loadGrades(c, assignment, through = assignment?.end) {
     return out;
   }));
   const by = {}; recs.forEach(r => { const k = String(r.sid || r.name).toLowerCase(); (by[k] = by[k] || []).push(r); });
+  const base = noBase ? null : await getBase(c, assignment);
   return Object.values(by).map(list => {
     const row = { game: 'all', name: list[0].name, sid: list[0].sid || '', dateMs: Math.max(...list.map(r => r.dateMs || 0)) }; let right = 0, all = 0;
-    const parts = assignment.tasks.map((t, i) => { const n = taskCount(t, list); row['t' + i] = n.done; if (n.all) { right += n.right; all += n.all; } return Math.min(1, n.done / Math.max(1, t.goal)); });
+    const b0 = base && base[baseKey(row)];
+    const parts = assignment.tasks.map((t, i) => { const n = taskCount(t, list); if (b0 && b0[i] && t.unit !== 'levels') n.done = Math.max(0, n.done - b0[i]); row['t' + i] = n.done; if (n.all) { right += n.right; all += n.all; } return Math.min(1, n.done / Math.max(1, t.goal)); });
     assignment.tasks.forEach((t, i) => lvAreas(t).forEach(a => { row[`lv${i}_${a}`] = (top[a] || {})[String(row.name).toLowerCase()] || 0; }));
     row.acc = pct(right, all); row.grade = Math.round(100 * parts.reduce((a, b) => a + b, 0) / parts.length);
     row.status = row.grade > 0 ? 'In progress' : 'Not started';
@@ -2732,6 +2759,8 @@ function wire() {
   $('aout').onchange = () => changeAssignment('points');
   addEventListener('message', async e => {
     if (e.origin !== location.origin || e.source !== $('aframe').contentWindow || e.data?.type !== 'mtg-assign-saved') return;
+    try { await loadClasses(); } catch {}
+    for (const x of (e.data.saved || [{ code: e.data.code, id: e.data.id }])) { try { await snapBase(x.code, x.id); } catch (err) { console.warn('starting point:', err && (err.code || err.message)); } }
     if (S.view !== 'assign' || e.data.code !== S.code) return;
     S.gradeOpen = e.data.id; S.view = 'grades';
     await loadClasses();

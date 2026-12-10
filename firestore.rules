@@ -179,6 +179,14 @@ service cloud.firestore {
       allow delete: if isAdmin() || (isTeacher() && resource.data.owner == request.auth.token.email);
     }
 
+    // Starting point (2026-12-10): for an assignment made on its start day, the dashboard saves each student's count so far that day,
+    // so only practice after Save counts. Only the class's teacher reads or writes it.
+    match /classes/{code}/assign_base/{id} {
+      allow get, delete: if ownsClass(code);
+      allow create, update: if ownsClass(code) && request.resource.data.keys().hasOnly(['base', 'at'])
+        && request.resource.data.base is map && request.resource.data.base.size() <= 300 && request.resource.data.at == request.time;
+    }
+
     // Students' grades (2026-12-01): the class's teacher saves one per student when an ended assignment is shown on the dashboard;
     // My Report reads it by its exact id (<gid>_<sid>), the same way a student's other class records are reached. Nobody can list them.
     match /classes/{code}/grade_notes/{noteId} {

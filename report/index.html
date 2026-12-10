@@ -1060,7 +1060,7 @@ async function boot() {
       const card = a0 => {
         const g0 = A.gid(a0), R = redo[g0] && redo[g0].code === code ? redo[g0] : null, again = R && R.status === 'yes' && R.due;
         const a = again ? { ...a0, end: R.due, ended_ms: 0 } : a0;   // an approved redo: this student's assignment runs to the new due date (the count only grows, so the better try counts)
-        const o = A.out(c, a0), counts = a.tasks.map(t => A.done(days, a, t)), note = notes[g0], live = again && R.due >= today, off = !live && note && note.grade != null;
+        const o = A.out(c, a0), counts = a.tasks.map((t, i) => { const n = A.done(days, a, t); return Math.max(0, n - A.base(sid, a0, i, t, n)); }), note = notes[g0], live = again && R.due >= today, off = !live && note && note.grade != null;
         const pct = off ? Math.max(note.grade, again ? A.grade(counts, a) : 0) : A.grade(counts, a), isEnd = !live && ended(a0), up = a.start > today;
         ASG_CTX.map[g0] = { a: a0, title: a0.tasks.map(t => A.title(t)).join(' · ').slice(0, 160) };
         const st = up ? ['Starts ' + nice(a.start), 'up'] : live ? [pct >= 100 ? 'Redo done ✓' : 'Redo · Due ' + nice(R.due), pct >= 100 ? 'ok' : 'now'] : !isEnd ? [pct >= 100 ? 'Done ✓' : a.end === A.OPEN_END ? 'No due date' : 'Due ' + nice(a.end), pct >= 100 ? 'ok' : 'now']

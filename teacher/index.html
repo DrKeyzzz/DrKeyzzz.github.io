@@ -1057,17 +1057,18 @@ $('form').addEventListener('submit', async e => {
     const patch = await saveTo(c, b, original, id, now);
     Object.assign(c, patch);
     // Also give to (2026-12-09): a new copy in each checked class, with its own id, grades and End/Delete
-    const done = [c.name], failed = [];
+    const done = [c.name], failed = [], saved = [{ code: c.code, id }];
     for (const code of original ? [] : [...S.also].filter(x => x !== c.code)) {
       const c2 = S.classes.find(x => x.code === code); if (!c2) continue;
-      try { Object.assign(c2, await saveTo(c2, b, null, crypto.randomUUID(), now)); done.push(c2.name); } catch (err2) { failed.push(c2.name); }
+      const id2 = crypto.randomUUID();
+      try { Object.assign(c2, await saveTo(c2, b, null, id2, now)); done.push(c2.name); saved.push({ code: c2.code, id: id2 }); } catch (err2) { failed.push(c2.name); }
     }
     S.also = new Set();
     APARAMS.set('assignment', id);   // keep the one just saved open (several can be queued now)
     APARAMS.delete('new'); pickClass();
     if (failed.length) msg(`Saved for ${done.join(', ')}. Could not save for ${failed.join(', ')}: try again from that class.`);
     else msg(`Saved for ${done.join(', ')}.${b.a.start > dayKey() ? ' Students see it from ' + toDate(b.a.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + '.' : ''}`, true);
-    if (APARAMS.get('embed') === '1') parent.postMessage({ type: 'mtg-assign-saved', code: c.code, id }, location.origin);
+    if (APARAMS.get('embed') === '1') parent.postMessage({ type: 'mtg-assign-saved', code: c.code, id, saved }, location.origin);   // saved: every class it went to (starting points, 2026-12-10)
   } catch (err) { msg(errText(err, true)); }
   finally { $('save').disabled = false; $('save').textContent = 'Save assignment'; }
 });

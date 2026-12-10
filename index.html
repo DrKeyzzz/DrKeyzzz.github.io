@@ -950,7 +950,7 @@ function cleanAssign(a) {
   const tasks = a.tasks.filter(t => t && (GAME[t.game] || t.game === 'any') && Number(t.goal) > 0).slice(0, 3)
     .map(t => ({ game: t.game, skill: t.game === 'any' ? '' : String(t.skill || ''), ...(t.game !== 'any' && Array.isArray(t.skills) && t.skills.length > 1 ? { skills: t.skills.filter(x => typeof x === 'string' && x).slice(0, 12).map(String) } : {}), goal: Math.min(500, Math.round(Number(t.goal))), unit: t.unit === 'minutes' ? 'minutes' : t.unit === 'levels' && t.game === 'scale' ? 'levels' : 'answers',
       ...(t.game !== 'any' && t.settings && typeof t.settings === 'object' && !Array.isArray(t.settings) && Object.keys(t.settings).length ? { settings: t.settings } : {}) }));
-  return tasks.length ? { start: a.start, end: a.end, tasks } : null;
+  return tasks.length ? { start: a.start, end: a.end, tasks, ...(a.id ? { id: String(a.id) } : {}), ...(+a.set_ms ? { set_ms: +a.set_ms } : {}) } : null;
 }
 // Queue (2026-11-15): a class can hold several assignments (hub_assignments with q: 1, plus the main hub_assignment); same
 // liveAssigns as teacher/index.html. ASSIGN_KEY2 keeps every live one per class for the cards here; ASSIGN_KEY (v1) keeps one
@@ -984,6 +984,14 @@ function mapWhat(t) {
 }
 // a Brainwaves minutes task with area skills ("Intervals") counts only those areas' time (2026-12-03); null = every area
 const bwMin = (t, g) => { if (t.game !== 'brainwaves' || !g.areaMs) return null; const A = [...new Set(skl(t).map(k => k.split(' · ')[0]).filter(k => Object.values(BW_AREAS).includes(k)))]; return A.length ? A.reduce((m, k) => m + (g.areaMs[k] || 0), 0) : null; };
+// Starting point (2026-12-10): an assignment made today counts only what this computer adds after it was first seen here (after it was saved);
+// mtg_asgbase_v1:<sid> = { '<id or dates>:<task>': count when first seen }. Same rule in shared/mtg-assign.snippet.html and assign-core.js.
+function asgBase(p, a, i, t, now) {
+  if (!p || !a || !(+a.set_ms) || a.start !== dayKey() || t.unit === 'levels' || Date.now() < +a.set_ms) return 0;
+  const K = 'mtg_asgbase_v1:' + sidOf(p), m = load(K) || {}, k = (a.id || a.start + '_' + a.end) + ':' + i;
+  if (!(k in m)) { m[k] = now; try { localStorage.setItem(K, JSON.stringify(m)); } catch {} }
+  return +m[k] || 0;
+}
 function assignDone(days, a, t) {
   if (t.unit === 'levels') {   // Scale Quest Map levels (2026-11-20): distinct levels cleared (1+ star) in the assigned world and range (scale.lv {"w:i": stars})
     const M = t.settings || {}, w = (+M.map || 0) - 1, lo = (+M.mapFrom || 1) - 1, hi = +M.mapTo ? +M.mapTo - 1 : 99, seen = new Set();
@@ -1072,7 +1080,7 @@ function teacherCards(p, days) {
     for (const t of a.tasks) {
       if (out.length >= 4) break;
       const g = GAME[t.game] || null, what = mapWhat(t) || skl(t).join(', ') || (t.settings && Array.isArray(t.settings.keys) && t.settings.keys.length ? t.settings.keys.slice(0, 6).join(', ') + (t.settings.keys.length > 6 ? '…' : '') : 'any practice'), title = `${g ? g.name : 'Any game'}: ${what}`;
-      const v = assignDone(days, a, t), done = v >= t.goal, unit = t.unit === 'minutes' ? 'min' : t.unit === 'levels' ? 'levels' : 'answers';
+      const v = Math.max(0, assignDone(days, a, t) - asgBase(p, a, a.tasks.indexOf(t), t, assignDone(days, a, t))), done = v >= t.goal, unit = t.unit === 'minutes' ? 'min' : t.unit === 'levels' ? 'levels' : 'answers';
       const href = g ? taskLink(g, t) : '#games';
       out.push(`<article class="q tq${done ? ' done' : ' must'}" style="--accent:${g ? g.acc : 'var(--gold)'}"><p class="qk"><i></i>${redo ? 'Redo' : 'From your teacher'} · ${esc(dueText(a.end))}</p>
         <b class="qn">${esc(title)}</b>${cs.length > 1 ? `<p class="qt">${esc(c.name || c.code)}</p>` : ''}
