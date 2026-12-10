@@ -986,6 +986,14 @@ function mapWhat(t) {
 const bwMin = (t, g) => { if (t.game !== 'brainwaves' || !g.areaMs) return null; const A = [...new Set(skl(t).map(k => k.split(' · ')[0]).filter(k => Object.values(BW_AREAS).includes(k)))]; return A.length ? A.reduce((m, k) => m + (g.areaMs[k] || 0), 0) : null; };
 // Starting point (2026-12-10): an assignment made today counts only what this computer adds after it was first seen here (after it was saved);
 // mtg_asgbase_v1:<sid> = { '<id or dates>:<task>': count when first seen }. Same rule in shared/mtg-assign.snippet.html and assign-core.js.
+// short names for a Scale Quest scale list (2026-12-10, David: 15 minors made the column huge): 'All natural minor', '6 harmonic minor scales', 'C, G, Am'
+const KEYNAME = { nat: 'natural minor', harm: 'harmonic minor', mel: 'melodic minor', dor: 'Dorian', phr: 'Phrygian', lyd: 'Lydian', mix: 'Mixolydian', aeo: 'Aeolian', loc: 'Locrian' };
+function keysLabel(keys) {
+  const typ = k => (String(k).split(':')[1] || ''), nice = k => { const [r, t] = String(k).split(':'); return !t ? r : t === 'nat' ? r + 'm' : t === 'harm' ? r + 'm harm.' : t === 'mel' ? r + 'm mel.' : r + ' ' + (KEYNAME[t] || t); };
+  if (keys.length <= 4) return keys.map(nice).join(', ');
+  const by = {}; keys.forEach(k => { by[typ(k)] = (by[typ(k)] || 0) + 1; });
+  return Object.entries(by).map(([t, n]) => { const nm = t ? KEYNAME[t] || t : 'major'; return n >= 15 ? 'All ' + nm : n + ' ' + nm + (n === 1 ? ' scale' : ' scales'); }).join(' + ');
+}
 function asgBase(p, a, i, t, now) {
   if (!p || !a || !(+a.set_ms) || a.start !== dayKey() || t.unit === 'levels' || Date.now() < +a.set_ms) return 0;
   const K = 'mtg_asgbase_v1:' + sidOf(p), m = load(K) || {}, k = (a.id || a.start + '_' + a.end) + ':' + i;
@@ -1079,7 +1087,7 @@ function teacherCards(p, days) {
     if (!a || a.start > today || a.end < today) continue;
     for (const t of a.tasks) {
       if (out.length >= 4) break;
-      const g = GAME[t.game] || null, what = mapWhat(t) || skl(t).join(', ') || (t.settings && Array.isArray(t.settings.keys) && t.settings.keys.length ? t.settings.keys.slice(0, 6).join(', ') + (t.settings.keys.length > 6 ? '…' : '') : 'any practice'), title = `${g ? g.name : 'Any game'}: ${what}`;
+      const g = GAME[t.game] || null, what = mapWhat(t) || skl(t).join(', ') || (t.settings && Array.isArray(t.settings.keys) && t.settings.keys.length ? keysLabel(t.settings.keys) : 'any practice'), title = `${g ? g.name : 'Any game'}: ${what}`;
       const v = Math.max(0, assignDone(days, a, t) - asgBase(p, a, a.tasks.indexOf(t), t, assignDone(days, a, t))), done = v >= t.goal, unit = t.unit === 'minutes' ? 'min' : t.unit === 'levels' ? 'levels' : 'answers';
       const href = g ? taskLink(g, t) : '#games';
       out.push(`<article class="q tq${done ? ' done' : ' must'}" style="--accent:${g ? g.acc : 'var(--gold)'}"><p class="qk"><i></i>${redo ? 'Redo' : 'From your teacher'} · ${esc(dueText(a.end))}</p>

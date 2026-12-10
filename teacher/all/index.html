@@ -566,6 +566,10 @@
   .rq-item { display: flex; gap: 12px; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--card-border); }
   .rq-act { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; } .rq-act input[type=text] { min-width: 200px; }
   .rq-yes { margin-top: 8px; } .rq-yes p { margin: 6px 0; }
+  /* the Student column stays put when a wide table scrolls sideways (2026-12-10, David) */
+  #tbl th:first-child, #tbl td:first-child { position: sticky; left: 0; z-index: 2; background: var(--card); box-shadow: 1px 0 0 var(--card-border); }
+  #tbl thead th:first-child { z-index: 3; background: var(--bg); }
+  #tbl tbody tr:hover td:first-child { background: color-mix(in srgb, var(--gc, var(--text)) 8%, var(--card)); }
 </style>
 </head>
 <body>
@@ -801,11 +805,19 @@ const BW_AREA_NAME = Object.fromEntries(Object.entries(BW_AREA_ID).map(([k, v]) 
 const OPEN_END = '9999-12-31';   // an assignment with No end date (open until the teacher ends it)
 const endText = (a, f) => a.end === OPEN_END ? 'no end date' : f(a.end);
 const dayList = (a, b) => { const out = []; for (let d = new Date(a + 'T12:00:00'); ymd(d) <= b && out.length < 120; d.setDate(d.getDate() + 1)) out.push(ymd(d)); return out; };
+// short names for a Scale Quest scale list (2026-12-10, David: 15 minors made the column huge): 'All natural minor', '6 harmonic minor scales', 'C, G, Am'
+const KEYNAME = { nat: 'natural minor', harm: 'harmonic minor', mel: 'melodic minor', dor: 'Dorian', phr: 'Phrygian', lyd: 'Lydian', mix: 'Mixolydian', aeo: 'Aeolian', loc: 'Locrian' };
+function keysLabel(keys) {
+  const typ = k => (String(k).split(':')[1] || ''), nice = k => { const [r, t] = String(k).split(':'); return !t ? r : t === 'nat' ? r + 'm' : t === 'harm' ? r + 'm harm.' : t === 'mel' ? r + 'm mel.' : r + ' ' + (KEYNAME[t] || t); };
+  if (keys.length <= 4) return keys.map(nice).join(', ');
+  const by = {}; keys.forEach(k => { by[typ(k)] = (by[typ(k)] || 0) + 1; });
+  return Object.entries(by).map(([t, n]) => { const nm = t ? KEYNAME[t] || t : 'major'; return n >= 15 ? 'All ' + nm : n + ' ' + nm + (n === 1 ? ' scale' : ' scales'); }).join(' + ');
+}
 const taskName = t => { const g = G[t.game], keys = t.game === 'scale' && t.settings && Array.isArray(t.settings.keys) ? t.settings.keys : [], sk = [].concat(t.skills || t.skill || []).filter(Boolean);
   const ksl = t.game === 'scale' && t.settings && t.settings.ksLevel >= 1 ? t.settings.ksLevel : 0;   // Scale Quest key signature ladder
   const mw = t.unit === 'levels' && t.settings ? +t.settings.map - 1 : -1;   // Scale Quest Map levels (2026-11-20)
   if (mw >= 0 && mw < 7) return `Scale Quest: Map World ${[1, 2, 3, 6, 7, 4, 5][mw]} ${['Sharp Keys', 'Flat Keys', 'Natural Minor', 'Key Signatures', 'Modes', 'Harmonic Minor', 'Melodic Minor'][mw]}, levels ${+t.settings.mapFrom || 1} to ${+t.settings.mapTo || [8, 7, 15, 9, 8, 15, 15][mw]}`;
-  return `${g ? g.name : 'Any game'}${ksl ? ': Key signatures, level ' + ksl : keys.length ? ': ' + keys.join(', ') : sk.length ? ': ' + sk.join(', ') : ''}`; };
+  return `${g ? g.name : 'Any game'}${ksl ? ': Key signatures, level ' + ksl : keys.length ? ': ' + keysLabel(keys) : sk.length ? ': ' + sk.join(', ') : ''}`; };
 // Preview (David, 2026-11-15): open each task the way the student's home page card does (hub index.html taskLink), so a teacher
 // can try an assignment before it starts. Same ?settings=<base64url JSON> and &focus=<skill> links; 'Any game' tasks have no link.
 const P_FOCUS = {

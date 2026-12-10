@@ -26,6 +26,14 @@
     rooftop: function (l) { return /^(Sixteenth triplets|Syncopation|Eighth notes|Quarter notes|Dotted quarters|Half notes|Dotted halves|Whole notes|Sixteenth notes|Dotted eighths|Triplets)$/.test(l); },
   };
   var MAP_NAMES = ['Sharp Keys', 'Flat Keys', 'Natural Minor', 'Key Signatures', 'Modes', 'Harmonic Minor', 'Melodic Minor'], MAP_LEN = [8, 7, 15, 9, 8, 15, 15], MAP_NUM = [1, 2, 3, 6, 7, 4, 5];   // by stored world; MAP_NUM = the number shown (Scale Quest MAP_ORDER, 2026-12-01)
+  // short names for a scale list (2026-12-10; same as the dashboard's keysLabel)
+  var KEYNAME = { nat: 'natural minor', harm: 'harmonic minor', mel: 'melodic minor', dor: 'Dorian', phr: 'Phrygian', lyd: 'Lydian', mix: 'Mixolydian', aeo: 'Aeolian', loc: 'Locrian' };
+  function keysLabel(keys) {
+    var typ = function (k) { return String(k).split(':')[1] || ''; }, nice = function (k) { var p = String(k).split(':'), r = p[0], t = p[1]; return !t ? r : t === 'nat' ? r + 'm' : t === 'harm' ? r + 'm harm.' : t === 'mel' ? r + 'm mel.' : r + ' ' + (KEYNAME[t] || t); };
+    if (keys.length <= 4) return keys.map(nice).join(', ');
+    var by = {}; keys.forEach(function (k) { by[typ(k)] = (by[typ(k)] || 0) + 1; });
+    return Object.keys(by).map(function (t) { var n = by[t], nm = t ? KEYNAME[t] || t : 'major'; return n >= 15 ? 'All ' + nm : n + ' ' + nm + (n === 1 ? ' scale' : ' scales'); }).join(' + ');
+  }
   function skl(t) { return t.skills && t.skills.length ? t.skills : t.skill ? [t.skill] : []; }
   // the dashboard's aKey / stab: the same text whatever order Firestore returns map keys in
   function stab(v) { return Array.isArray(v) ? '[' + v.map(stab) + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(function (k) { return k + ':' + stab(v[k]); }) + '}' : JSON.stringify(v); }
@@ -88,7 +96,7 @@
     var g = GAME[t.game], M = t.unit === 'levels' && t.settings, w = M ? +M.map - 1 : -1;
     var what = w >= 0 && w < MAP_NAMES.length ? 'Map World ' + MAP_NUM[w] + ' ' + MAP_NAMES[w] + ', levels ' + (+M.mapFrom || 1) + ' to ' + (+M.mapTo || MAP_LEN[w])
       : skl(t).join(', ') || (t.settings && t.settings.ksLevel >= 1 ? 'Key signatures, level ' + t.settings.ksLevel
-      : t.settings && Array.isArray(t.settings.keys) && t.settings.keys.length ? t.settings.keys.slice(0, 6).join(', ') + (t.settings.keys.length > 6 ? '…' : '') : 'any practice');
+      : t.settings && Array.isArray(t.settings.keys) && t.settings.keys.length ? keysLabel(t.settings.keys) : 'any practice');
     return (g ? g.name : 'Any game') + ': ' + what;
   }
   function unit(t) { return t.unit === 'minutes' ? 'min' : t.unit === 'levels' ? 'levels' : 'answers'; }
