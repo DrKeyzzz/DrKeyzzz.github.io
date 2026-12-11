@@ -304,6 +304,7 @@
   html.testmode .asgonly { display: none !important; }
   html.testmode .task .ts, html.testmode .task .gl, html.testmode .task .un, html.testmode .task > .x { display: none; }
   html.testmode .task { grid-template-columns: minmax(0, 1fr); }
+  .qtot { grid-column: 1 / -1; color: #ffc85c; font-weight: 700; font-size: 14px; }
   .tgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 14px; }
   .tgrid input[type="text"] { font: 600 16px var(--f-ui); color: var(--text); background: var(--bg); border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px 8px; width: 100%; }
   .tgrid .chk { flex-direction: row; align-items: center; gap: 10px; text-transform: none; letter-spacing: 0; font-size: 16px; color: var(--text); padding-top: 22px; }
@@ -650,6 +651,15 @@ function fieldHtml(g, f, i) {
   const deg = g === 'scale' && f.key === 'keys' ? '<p class="fh warn" data-deg hidden>Scale Degrees uses major keys only, so the minor and mode scales picked here are skipped.</p>' : '';
   return `<fieldset class="sf wide ms" data-f="${f.key}"><legend>${esc(f.label)} <span class="mc" data-mc></span></legend>${f.hint ? `<p class="fh">${esc(f.hint)}</p>` : ''}${pre}<div class="grps${fold ? ' fold' : ''}">${gh}</div>${deg}</fieldset>`;
 }
+// Scale Quest test length, same rules as the game: ladder 7 (levels 1-2) or 10; CHAOS 20; else scales x questions per scale
+// (Scale Degrees keeps only the major keys, C if none). 0 = unknown (other games).
+function testLen(g, c) {
+  if (g !== 'scale' || !c) return 0;
+  if (+c.ksLevel >= 1) return +c.ksLevel <= 2 ? 7 : 10;
+  if (c.mode === 'chaos') return 20;
+  let k = Array.isArray(c.keys) ? c.keys : []; if (c.deg) k = k.filter(x => !String(x).includes(':'));
+  return Math.max(1, k.length) * (+c.qpk || 5);
+}
 const setsHtml = (t, i) => !SPECS[t.game] ? '' : `<details class="sets" data-sets${t.open ? ' open' : ''}>
     <summary><span class="sl">Settings</span><span class="ss" data-sum></span><span class="sb" data-badge></span></summary>
     <div class="sbody"><p class="fh note">The Start button opens ${esc(GNAME[t.game])} set up like this. A skill (if you pick one) narrows the practice inside these settings. <button class="lnk" type="button" data-act="reset">Reset to game defaults</button></p>
@@ -677,6 +687,8 @@ function syncSets(row) {
   }
   if (g === 'scale') box.querySelector('[data-deg]').hidden = !(cur.deg && cur.keys.some(v => v.includes(':')));
   box.querySelector('[data-sum]').textContent = setsSummary(g, cur);
+  const qn = TESTMODE ? testLen(g, cur) : 0, qe = row.querySelector('[data-qtot]');   // tests: how many questions (2026-12-11, David)
+  if (qe) { qe.hidden = !qn; qe.textContent = qn ? `This test is ${qn} question${qn > 1 ? 's' : ''} long. Ending early counts the rest as wrong.` : ''; }
   const custom = isCustom(g, cur), b = box.querySelector('[data-badge]');
   b.textContent = custom ? 'Custom settings' : 'Default settings'; b.classList.toggle('on', custom);
 }
@@ -836,6 +848,7 @@ function renderTasks() {
     <label class="f un">Unit${isMapTask(t) ? `<select data-k="unit" title="Levels cleared on the map, or minutes played"><option value="levels"${t.unit !== 'minutes' ? ' selected' : ''}>levels</option><option value="minutes"${t.unit === 'minutes' ? ' selected' : ''}>minutes</option></select>` : `<select data-k="unit"><option value="answers"${t.unit === 'answers' ? ' selected' : ''}>answers</option><option value="minutes"${t.unit === 'minutes' ? ' selected' : ''}>minutes</option></select>`}</label>
     <button class="x" type="button" data-k="remove" aria-label="Remove task ${i + 1}"${S.tasks.length < 2 ? ' disabled' : ''}>✕</button>
     ${setsHtml(t, i)}
+    ${TESTMODE ? '<p class="fh qtot" data-qtot hidden></p>' : ''}
   </div>`).join('');
   $('tasks').querySelectorAll('.task').forEach(syncSets);
   $('add').hidden = S.tasks.length >= 3;
