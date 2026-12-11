@@ -1074,7 +1074,8 @@ service cloud.firestore {
     }
 
     function testOk(d) {
-      return d.keys().hasOnly(['name', 'game', 'class_code', 'owner', 'settings', 'grade', 'tries', 'open', 'opens_at', 'closes_at', 'created_at', 'out_of'])
+      return d.keys().hasOnly(['name', 'game', 'class_code', 'owner', 'settings', 'grade', 'tries', 'open', 'opens_at', 'closes_at', 'created_at', 'out_of', 'state'])
+        && (!('state' in d) || d.state in ['run', 'paused', 'ended'])   // the teacher's Pause / End (2026-12-11)
         && (!('out_of' in d) || (d.out_of is int && d.out_of >= 1 && d.out_of <= 1000))   // grade shown as points out of this
         && (!('opens_at' in d) || d.opens_at is timestamp) && (!('closes_at' in d) || d.closes_at is timestamp)
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
@@ -1111,7 +1112,8 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/tests/$(id)).data;
     }
     function resultOk(d) {
-      return d.keys().hasOnly(['test', 'class_code', 'owner', 'game', 'sid', 'student', 'tries', 'best', 'best_acc', 'best_score', 'clef', 'updated_at'])
+      return d.keys().hasOnly(['test', 'class_code', 'owner', 'game', 'sid', 'student', 'tries', 'best', 'best_acc', 'best_score', 'clef', 'log', 'updated_at'])
+        && (!('log' in d) || (d.log is list && d.log.size() <= 20))   // each try: { s, e, v } (2026-12-11)
         && d.test is string && d.test.size() >= 1 && d.test.size() <= 40
         && exists(/databases/$(database)/documents/tests/$(d.test))
         && testDoc(d.test).open == true

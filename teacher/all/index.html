@@ -570,6 +570,7 @@
   #tbl th:first-child, #tbl td:first-child { position: sticky; left: 0; z-index: 2; background: var(--card); box-shadow: 1px 0 0 var(--card-border); }
   #tbl thead th:first-child { z-index: 3; background: var(--bg); }
   #tbl tbody tr:hover td:first-child { background: color-mix(in srgb, var(--gc, var(--text)) 8%, var(--card)); }
+  .try1 { display: inline-block; margin-right: 10px; font-size: 13px; white-space: nowrap; }   /* Each try column (2026-12-11) */
 </style>
 </head>
 <body>
@@ -633,6 +634,8 @@
           <button class="btn sm" type="button" id="tnew" hidden>+ New test</button>
           <button class="btn ghost sm" type="button" id="tedit">Edit test</button>
           <details class="more"><summary class="btn ghost sm">⋯ More</summary><div class="morem">
+          <button class="btn sm" type="button" id="tpause" title="Pause or resume the test for every student taking it right now">⏸ Pause</button>
+          <button class="btn ghost sm" type="button" id="tend" title="Stop the test for everyone now; answers so far are saved and nobody can start again">⏹ End test</button>
           <button class="btn ghost sm" type="button" id="ttoggle">Switch off</button>
           <button class="btn ghost sm" type="button" id="treset">Reset a student</button>
           <button class="btn ghost sm" type="button" id="tdel">Delete test</button></div></details>
@@ -1084,6 +1087,12 @@ async function loadGrades(c, assignment, through = assignment?.end, noBase = fal
   });
 }
 const fmtN = n => Number(n || 0).toLocaleString();
+// each try of a test (2026-12-11): started time, result, or 'left' (started but not finished); tries before Dec 11 have no history
+function tryLog(r) {
+  if (!r.log || !r.log.length) return '<span style="color:var(--muted)">–</span>';
+  const t = ms => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return r.log.map((x, i) => `<span class="try1" title="Try ${i + 1}: started ${esc(t(x.s))}${x.e ? ', finished ' + esc(t(x.e)) : ''}">${i + 1}: ${esc(t(x.s))} ${x.v >= 0 ? '<b>' + esc(x.v + (r.unit || '')) + '</b>' : '<i style="color:var(--muted)">left</i>'}</span>`).join('');
+}
 function days() { const n = S.view === 'today' ? 7 : +$('rng').value; return n ? lastDays(n) : null; }
 async function fetchProgress(gid) {
   const g = G[gid]; if (!g.prog) return [];
@@ -1198,7 +1207,7 @@ const COLS = {
   tests: [
     { k: 'name', h: 'Student', t: 's' }, { k: 'best', h: 'Best score', t: 'n', num: 1, f: r => esc(r.best + r.unit) }, { k: 'grade', h: 'Grade', t: 's', num: 1, f: r => gradeCell(r.grade) },
     { k: 'acc', h: 'Accuracy', t: 'n', num: 1, f: r => accCell(r.acc) },
-    { k: 'tries', h: 'Tries', t: 'n', num: 1 }, { k: 'dateMs', h: 'Last try', t: 'n', f: r => esc(fmtDate(r.dateMs)) },
+    { k: 'tries', h: 'Tries', t: 'n', num: 1 }, { k: 'log', h: 'Each try', t: 'x', f: r => tryLog(r) }, { k: 'dateMs', h: 'Last try', t: 'n', f: r => esc(fmtDate(r.dateMs)) },
     { k: 'st', h: 'Status', t: 's', f: r => (r.st || (r.best > 0 ? 'Finished' : 'Started')) === 'Playing now' ? '<b style="color:#2fbf71">● Playing now</b>' : (r.st || (r.best > 0 ? 'Finished' : 'Started')) === 'Finished' ? 'Finished' : '<span style="color:var(--muted)">Started, no score yet</span>' },
   ],
   admin: [
@@ -1752,7 +1761,7 @@ const CLEF_NAME = { treble: 'Treble', alto: 'Alto', bass: 'Bass', grand: 'Grand 
 const resultsQuery = (fs, db, t) => fs.query(fs.collection(db, 'test_results'), fs.where('test', '==', t.id), fs.where('owner', '==', S.email));
 function resultRow(d, t) {
   const r = d.data();
-  return { id: d.id, game: t.game, name: r.student || 'Student', best: num(r.best), unit: t.grade === 'score' ? '' : '%', acc: r.tries ? num(r.best_acc) : null, tries: num(r.tries), clef: CLEF_NAME[r.clef] || '', dateMs: toMs(r.updated_at), st: num(r.best) > 0 ? 'Finished' : (Date.now() - toMs(r.updated_at) < 20 * 60000 ? 'Playing now' : 'Started') };
+  return { id: d.id, game: t.game, name: r.student || 'Student', best: num(r.best), unit: t.grade === 'score' ? '' : '%', acc: r.tries ? num(r.best_acc) : null, tries: num(r.tries), log: Array.isArray(r.log) ? r.log : [], clef: CLEF_NAME[r.clef] || '', dateMs: toMs(r.updated_at), st: num(r.best) > 0 ? 'Finished' : (Date.now() - toMs(r.updated_at) < 20 * 60000 ? 'Playing now' : 'Started') };
 }
 function testSummary(rows) {
   if (S.testId === '__all') return `${rows.length} test${rows.length === 1 ? '' : 's'} in this class. Click a test's name to see its results.`;
@@ -1867,7 +1876,8 @@ function renderTestsBox() {
   $('tsel').innerHTML = (S.tests.length ? Object.entries(TEST_MODES).map(([v, h]) => `<option value="${v}">${h}</option>`).join('') : '') + (S.tests.length ? S.tests.map(t => `<option value="${esc(t.id)}">${tstate(t) === 'open' ? '● RUNNING' : tstate(t) === 'scheduled' ? 'UPCOMING' : tstate(t) === 'ended' ? 'ENDED' : 'OFF'} · ${esc(t.name)} ${t.created_at ? '· ' + esc(fmtWhen(t.created_at)) : ''}</option>`).join('') : '<option value="">No tests yet</option>');
   $('tsel').value = S.testId; $('tsel').disabled = !S.tests.length;
   const t = curTest();
-  ['ttoggle', 'treset', 'tdel', 'tedit'].forEach(id => { $(id).disabled = !t; });
+  ['ttoggle', 'treset', 'tdel', 'tedit', 'tpause', 'tend'].forEach(id => { $(id).disabled = !t; });
+  { const st = (t && t.state) || 'run'; $('tpause').textContent = st === 'paused' ? '▶ Resume' : '⏸ Pause'; $('tpause').disabled = !t || st === 'ended'; $('tend').textContent = st === 'ended' ? '⏹ Ended' : '⏹ End test'; $('tend').disabled = !t || st === 'ended'; }
   $('tout').closest('label').hidden = !t; if (t) $('tout').value = outOf(t);
   $('ttoggle').textContent = t && t.open ? 'Switch off' : 'Switch on';
   $('tmeta').textContent = t ? `${G[t.game] ? G[t.game].name : t.game} · ${t.tries ? (t.tries === 1 ? 'One and done' : t.tries + ' tries, best counts') : 'Unlimited tries, best counts'} · Scored by ${t.grade === 'score' ? 'points' : 'accuracy'} · ${STATE_TEXT[tstate(t)]}${t.opens_at ? ' · opens ' + fmtWhen(t.opens_at) : ''}${t.closes_at ? ' · closes ' + fmtWhen(t.closes_at) : ''}` : 'Make a test with + New test. It shows up on your students\' home page.';
@@ -2790,6 +2800,14 @@ function wire() {
   $('tnew').onclick = () => { S.editId = ''; S.view = 'newtest'; render(); };
   $('tedit').onclick = () => { const t = curTest(); if (!t) return; S.editId = t.id; S.view = 'newtest'; render(); };
   $('tback').onclick = () => { S.view = 'tests'; load(); };
+  // Pause / Resume / End a running test (2026-12-11): tests/<id>.state; every student's game follows it live
+  const setTestState = async st => { const t = curTest(); if (!t) return;
+    if (st === 'ended' && !confirm(`End "${t.name}" for everyone now? Students' answers so far are saved, and nobody can start it again.`)) return;
+    try { if (!PREVIEW) await run(({ fs, db }) => fs.updateDoc(fs.doc(db, 'tests', t.id), { state: st })); t.state = st; render();
+      msg(st === 'paused' ? `"${t.name}" is paused. Students see a pause screen until you press Resume.` : st === 'ended' ? `"${t.name}" has ended for everyone.` : `"${t.name}" is running again.`, true); }
+    catch (e) { msg(errText(e)); } };
+  $('tpause').onclick = () => { const t = curTest(); if (t) setTestState((t.state || 'run') === 'paused' ? 'run' : 'paused'); };
+  $('tend').onclick = () => setTestState('ended');
   $('ttoggle').onclick = () => testAction('toggle'); $('tdel').onclick = () => testAction('delete'); $('treset').onclick = resetStudent;
   $('signout').onclick = signOut;
   wireSocial();
