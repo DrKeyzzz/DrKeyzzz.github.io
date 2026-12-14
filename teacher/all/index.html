@@ -1089,9 +1089,27 @@ async function loadGrades(c, assignment, through = assignment?.end, noBase = fal
 }
 const fmtN = n => Number(n || 0).toLocaleString();
 // each try of a test (2026-12-11): started time, result, or 'left' (started but not finished); tries before Dec 11 have no history
+// Cleaner results table (2026-12-14, David 'make this page just as easy'): Grade = '52/52 · 100%' (sorts by accuracy), This try only
+// while someone is playing, the date inside Each try (no Last try column), a dash for students with no finished try, short Status.
+// The CSV keeps every column (TEST_CSV).
+const finOf = r => r.best > 0 || (Array.isArray(r.log) && r.log.some(x => x.v >= 0));
+const DASH = '<span style="color:var(--muted)">–</span>';
+const ST_TEXT = { 'Playing now': '<b style="color:#2fbf71">● Playing now</b>', Finished: 'Finished', Started: '<span style="color:var(--muted)">Never finished</span>' };
+function testCols(t, rows) {
+  const pts = t && t.grade === 'score', cols = [{ k: 'name', h: 'Student', t: 's' }];
+  if (t && t.settings && t.settings.clef === 'pick') cols.push({ k: 'clef', h: 'Clef', t: 's' });
+  if (rows.some(r => r.st === 'Playing now')) cols.push({ k: 'now', h: 'This try', t: 'x', f: r => progCell(r) });
+  if (pts) cols.push({ k: 'best', h: 'Best score', t: 'n', num: 1, f: r => finOf(r) ? esc(r.best.toLocaleString()) : DASH });
+  cols.push({ k: 'acc', h: 'Grade', t: 'n', num: 1, f: r => finOf(r) ? `<b>${esc(r.grade)}</b> · ${accCell(r.acc)}` : DASH },
+    { k: 'pts', h: 'Points', t: 'n', num: 1, f: r => finOf(r) && r.pts != null ? esc(r.pts.toLocaleString()) : DASH },
+    { k: 'tries', h: 'Tries', t: 'n', num: 1 }, { k: 'log', h: 'Each try', t: 'x', f: r => tryLog(r) },
+    { k: 'st', h: 'Status', t: 's', f: r => ST_TEXT[r.st || (finOf(r) ? 'Finished' : 'Started')] || esc(r.st) });
+  return cols;
+}
+const TEST_CSV = [{ k: 'name', h: 'Student' }, { k: 'clef', h: 'Clef' }, { k: 'best', h: 'Best score' }, { k: 'grade', h: 'Grade' }, { k: 'acc', h: 'Accuracy' }, { k: 'pts', h: 'Points' }, { k: 'tries', h: 'Tries' }, { k: 'dateMs', h: 'Last try' }, { k: 'st', h: 'Status' }];
 function tryLog(r) {
   if (!r.log || !r.log.length) return '<span style="color:var(--muted)">–</span>';
-  const t = ms => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const t = ms => new Date(ms).toDateString() === new Date().toDateString() ? new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   return r.log.map((x, i) => `<span class="try1" title="Try ${i + 1}: started ${esc(t(x.s))}${x.e ? ', finished ' + esc(t(x.e)) : ''}">${i + 1}: ${esc(t(x.s))} ${x.v >= 0 ? '<b>' + esc(x.v + (r.unit || '')) + '</b>' : '<i style="color:var(--muted)">left</i>'}</span>`).join('');
 }
 function days() { const n = S.view === 'today' ? 7 : +$('rng').value; return n ? lastDays(n) : null; }
@@ -1345,6 +1363,7 @@ async function setAvatars(on) {
   catch (e) { $('avon').checked = !c.avatars_off; msg(errText(e)); }
 }
 function render() {
+  if (S.view === 'tests' && curTest()) COLS.tests = testCols(curTest(), S.rows);   // one test's results: columns follow the test and who is playing (2026-12-14)
   shellRender();
   if (S.view === 'today' || S.view === 'settings') {
     ['panel'].forEach(id => { $(id).hidden = true; }); syncHash();
@@ -1401,7 +1420,7 @@ function render() {
     ? G[S.game].name + ' does not keep daily practice records yet. Open Scores to see its results.'
     : S.view === 'progress' ? (S.allRec ? 'One row per student per game per day. Accuracy is correct answers out of all answers.' : 'One row per student for the time range, all their games added up. Practiced = the keys, levels and skills they worked on most. Click a student for every game and day.')
     : S.view === 'scores' && S.code === WORLD ? 'World: the top 50 scores in each game from every class and the world boards, all time (the time range does not apply). Details shows each score\'s class.'
-    : S.view === 'tests' ? 'Best score is the highest of all tries. Grade = accuracy of the best try as points out of the test\'s "Grade out of" (the number of questions in the test unless you change it, e.g. 50 right of 52 = 50/52). Students who have not started do not appear.'
+    : S.view === 'tests' ? 'Grade = the best try\'s accuracy × Grade out of. Ties go to more points. Click a heading to sort.'
     : S.view === 'activity' && !amAdmin() ? 'Who is playing: one row each time a student in your classes opens a game and stays at least 20 seconds. On screen = time the game was open and visible; Playing = time spent answering (pauses over 2 minutes don\'t count). Furthest = the highest level, town, floor or number of keys reached. Playing now = seen in the last few minutes. By player adds up each student\'s visits for the time range. Visits are deleted after 30 days.'
     : S.view === 'activity' ? 'One row each time someone opens a game and stays at least 20 seconds (once per game per browser tab). Teacher = who owns the class the student had picked. By teacher adds up every visit from each teacher\'s classes. On screen = time the game was open and visible; Playing = time spent answering (pauses over 2 minutes don\'t count). Furthest = the highest level, town, floor or number of keys reached. A visit updates every 3 minutes and when the player leaves, so Playing now means seen in the last few minutes. By player adds up each person\'s visits for the time range (all guests share one row). Super Genius shows time only. Visits before Nov 2 have no time or answers. Records stay until you clean them up.'
     : S.view === 'admin' ? 'Time is student practice time recorded in each teacher\'s classes (not teacher log-ins, and not tests). Earshot Saloon records scores only, so it shows no minutes. What they practice lists the most used levels, keys, scale types, modes and time signatures in the records.' : '';
@@ -1757,7 +1776,7 @@ async function loadTestRows() {
   if (TEST_MODES[S.testId]) { const res = await fetchClassResults(); return S.testId === '__all' ? testOverview(res) : testBook(res); }
   const t = curTest();
   // "Student picks" clef test (2026-12-09): a Clef column with each student's clef
-  COLS.tests = t && t.settings && t.settings.clef === 'pick' ? [TEST_COLS[0], { k: 'clef', h: 'Clef', t: 's' }, ...TEST_COLS.slice(1)] : TEST_COLS; DEFAULT_SORT.tests = { k: 'best', dir: -1 };
+  COLS.tests = testCols(t, []); DEFAULT_SORT.tests = { k: t && t.grade === 'score' ? 'best' : 'acc', dir: -1 };
   return (PREVIEW ? SAMPLE.tests : await fetchResults()).map(r => ({ ...r, grade: gradeOf(r.acc, t) }));
 }
 async function fetchResults() {
@@ -2673,7 +2692,7 @@ function startSocial() {
 
 // ---------- CSV ----------
 function csv() {
-  const cols = COLS[S.view].filter(c => c.t !== 'x'); const rows = visible();
+  const cols = S.view === 'tests' && curTest() ? TEST_CSV.filter(c => c.k !== 'clef' || (curTest().settings || {}).clef === 'pick') : COLS[S.view].filter(c => c.t !== 'x'); const rows = visible();
   const cell = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
   const line = r => cols.map(c => { if (c.k === 'game') return cell(G[r.game] ? G[r.game].name : r.game); if (c.k === 'dateMs') return cell(r.dateMs ? new Date(r.dateMs).toLocaleString() : (r.date || '')); return cell(r[c.k]); }).join(',');
   const text = [cols.map(c => cell(c.h)).join(','), ...rows.map(line)].join('\r\n');
