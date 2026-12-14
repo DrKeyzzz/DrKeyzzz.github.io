@@ -1206,7 +1206,7 @@ const COLS = {
   ],
   tests: [
     { k: 'name', h: 'Student', t: 's' }, { k: 'best', h: 'Best score', t: 'n', num: 1, f: r => esc(r.best + r.unit) }, { k: 'grade', h: 'Grade', t: 's', num: 1, f: r => gradeCell(r.grade) },
-    { k: 'acc', h: 'Accuracy', t: 'n', num: 1, f: r => accCell(r.acc) },
+    { k: 'acc', h: 'Accuracy', t: 'n', num: 1, f: r => accCell(r.acc) }, { k: 'pts', h: 'Points', t: 'n', num: 1, f: r => r.pts == null ? '<span style="color:var(--muted)">–</span>' : esc(r.pts.toLocaleString()) },   // points of the best try (2026-12-14: they break accuracy ties)
     { k: 'tries', h: 'Tries', t: 'n', num: 1 }, { k: 'log', h: 'Each try', t: 'x', f: r => tryLog(r) }, { k: 'dateMs', h: 'Last try', t: 'n', f: r => esc(fmtDate(r.dateMs)) },
     { k: 'st', h: 'Status', t: 's', f: r => (r.st || (r.best > 0 ? 'Finished' : 'Started')) === 'Playing now' ? '<b style="color:#2fbf71">● Playing now</b>' : (r.st || (r.best > 0 ? 'Finished' : 'Started')) === 'Finished' ? 'Finished' : '<span style="color:var(--muted)">Started, no score yet</span>' },
   ],
@@ -1761,7 +1761,7 @@ const CLEF_NAME = { treble: 'Treble', alto: 'Alto', bass: 'Bass', grand: 'Grand 
 const resultsQuery = (fs, db, t) => fs.query(fs.collection(db, 'test_results'), fs.where('test', '==', t.id), fs.where('owner', '==', S.email));
 function resultRow(d, t) {
   const r = d.data();
-  return { id: d.id, game: t.game, name: r.student || 'Student', best: num(r.best), unit: t.grade === 'score' ? '' : '%', acc: r.tries ? num(r.best_acc) : null, tries: num(r.tries), log: Array.isArray(r.log) ? r.log : [], clef: CLEF_NAME[r.clef] || '', dateMs: toMs(r.updated_at), st: num(r.best) > 0 ? 'Finished' : (Date.now() - toMs(r.updated_at) < 20 * 60000 ? 'Playing now' : 'Started') };
+  return { id: d.id, game: t.game, name: r.student || 'Student', best: num(r.best), unit: t.grade === 'score' ? '' : '%', acc: r.tries ? num(r.best_acc) : null, pts: r.tries ? num(r.best_score) : null, tries: num(r.tries), log: Array.isArray(r.log) ? r.log : [], clef: CLEF_NAME[r.clef] || '', dateMs: toMs(r.updated_at), st: num(r.best) > 0 ? 'Finished' : (Date.now() - toMs(r.updated_at) < 20 * 60000 ? 'Playing now' : 'Started') };
 }
 function testSummary(rows) {
   if (S.testId === '__all') return `${rows.length} test${rows.length === 1 ? '' : 's'} in this class. Click a test's name to see its results.`;
@@ -1880,7 +1880,7 @@ function renderTestsBox() {
   { const st = (t && t.state) || 'run'; $('tpause').textContent = st === 'paused' ? '▶ Resume' : '⏸ Pause'; $('tpause').disabled = !t || st === 'ended'; $('tend').textContent = st === 'ended' ? '⏹ Ended' : '⏹ End test'; $('tend').disabled = !t || st === 'ended'; }
   $('tout').closest('label').hidden = !t; if (t) $('tout').value = outOf(t);
   $('ttoggle').textContent = t && t.open ? 'Switch off' : 'Switch on';
-  $('tmeta').textContent = t ? `${G[t.game] ? G[t.game].name : t.game} · ${t.tries ? (t.tries === 1 ? 'One and done' : t.tries + ' tries, best counts') : 'Unlimited tries, best counts'} · Scored by ${t.grade === 'score' ? 'points' : 'accuracy'} · ${STATE_TEXT[tstate(t)]}${t.opens_at ? ' · opens ' + fmtWhen(t.opens_at) : ''}${t.closes_at ? ' · closes ' + fmtWhen(t.closes_at) : ''}` : 'Make a test with + New test. It shows up on your students\' home page.';
+  $('tmeta').textContent = t ? `${G[t.game] ? G[t.game].name : t.game} · ${t.tries ? (t.tries === 1 ? 'One and done' : t.tries + ' tries, best counts') : 'Unlimited tries, best counts'} · ${t.grade === 'score' ? 'Scored by points' : 'Graded by accuracy, ties by points'} · ${STATE_TEXT[tstate(t)]}${t.opens_at ? ' · opens ' + fmtWhen(t.opens_at) : ''}${t.closes_at ? ' · closes ' + fmtWhen(t.closes_at) : ''}` : 'Make a test with + New test. It shows up on your students\' home page.';
 }
 function showNewTest() {
   const f = $('tframe'); const want = '../index.html?embed=1&test=1' + (S.code ? '&code=' + encodeURIComponent(S.code) : '') + (S.editId ? '&edit=' + encodeURIComponent(S.editId) : '');
