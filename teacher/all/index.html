@@ -632,7 +632,7 @@
           <label class="f" for="tsel" hidden>Test<select id="tsel"></select></label>
           <label class="f" for="tout" title="Grades show as points, e.g. 19/20. Change it to match your grade book.">Grade out of<input id="tout" type="number" min="1" max="1000" step="1" inputmode="numeric" style="width:84px"></label>
           <button class="btn sm" type="button" id="tnew" hidden>+ New test</button>
-          <button class="btn ghost sm" type="button" id="tedit">Edit test</button>
+          <button class="btn ghost sm" type="button" id="tedit">Edit test</button><a class="btn ghost sm" id="ttry" target="_blank" rel="noopener" hidden title="Opens the test in a new tab the way a student sees it. Nothing is saved.">▶ Try it as a student</a>
           <details class="more"><summary class="btn ghost sm">⋯ More</summary><div class="morem">
           <button class="btn sm" type="button" id="tpause" title="Pause or resume the test for every student taking it right now">⏸ Pause</button>
           <button class="btn ghost sm" type="button" id="tend" title="Stop the test for everyone now; answers so far are saved and nobody can start again">⏹ End test</button>
@@ -715,6 +715,7 @@ const GAMES = [
   { id: 'listen', name: 'Critical Listening Lab', color: '#ff5fd2', prog: 'listening_progress', scores: 'listening_scores', attempts: 'rounds', url: '../../../critical-listening-lab/' },
 ];
 const G = Object.fromEntries(GAMES.map(g => [g.id, g]));
+const TRY_DIR = { scale: 'scale-quest', tidal: 'tidal-tones', rooftop: 'rooftop-runner', rhythm: 'rhythm-trainer', earshot: 'earshot-saloon', synapse: 'brainwaves' };   // ▶ Try it as a student
 G.synapse = { ...G.brainwaves, name: 'Brainwaves' };
 G.genius = { id: 'genius', name: 'Super Genius', color: '#ffd257' };   // Activity tab only (Super Genius keeps no class records)   // Brainwaves tests are saved under its Sharp or Flat? game
 // Brainwaves keeps one score collection per brain area
@@ -1876,6 +1877,7 @@ function renderTestsBox() {
   $('tsel').innerHTML = (S.tests.length ? Object.entries(TEST_MODES).map(([v, h]) => `<option value="${v}">${h}</option>`).join('') : '') + (S.tests.length ? S.tests.map(t => `<option value="${esc(t.id)}">${tstate(t) === 'open' ? '● RUNNING' : tstate(t) === 'scheduled' ? 'UPCOMING' : tstate(t) === 'ended' ? 'ENDED' : 'OFF'} · ${esc(t.name)} ${t.created_at ? '· ' + esc(fmtWhen(t.created_at)) : ''}</option>`).join('') : '<option value="">No tests yet</option>');
   $('tsel').value = S.testId; $('tsel').disabled = !S.tests.length;
   const t = curTest();
+  { const f = t && TRY_DIR[t.game]; $('ttry').hidden = !f; if (f) $('ttry').href = `../../${f}/?test=${encodeURIComponent(t.id)}&try=1`; }   // teacher try (2026-12-14): nothing is saved
   ['ttoggle', 'treset', 'tdel', 'tedit', 'tpause', 'tend'].forEach(id => { $(id).disabled = !t; });
   { const st = (t && t.state) || 'run'; $('tpause').textContent = st === 'paused' ? '▶ Resume' : '⏸ Pause'; $('tpause').disabled = !t || st === 'ended'; $('tend').textContent = st === 'ended' ? '⏹ Ended' : '⏹ End test'; $('tend').disabled = !t || st === 'ended'; }
   $('tout').closest('label').hidden = !t; if (t) $('tout').value = outOf(t);
