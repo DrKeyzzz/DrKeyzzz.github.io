@@ -335,6 +335,43 @@
     .task .tg, .task .ts { grid-column: 1 / -1; }
   }
   @media (max-width: 420px) { .dates { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  /* Create a test, five steps (2026-12-14) */
+  html.testmode #form { background: none; border: 0; padding: 0; }
+  html.testmode #form > h2, html.testmode #c-card { display: none; }
+  html.testmode #c-card.empty { display: block; } html.testmode #c-card.empty #classes { display: block; }
+  .tstep { background: var(--card); border: 1px solid var(--card-border); border-radius: 18px; padding: 16px 18px; margin-bottom: 14px; }
+  .tstep .sh { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+  .tstep .num { width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: #10131a; font-weight: 700; display: grid; place-items: center; flex: none; padding-top: 3px; }
+  .tstep h3 { margin: 0; font-size: 19px; }
+  .trow { display: flex; gap: 12px 14px; flex-wrap: wrap; align-items: flex-start; }
+  .trow > .f, .trow > div > .sf, #t-len .sf { flex: 1; min-width: 190px; }
+  #t-len { display: contents; }
+  .tsteps input[type="text"] { font: 600 16px var(--f-ui); color: var(--text); background: var(--bg); border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px 8px; width: 100%; }
+  #clsslot > label { width: 100%; }
+  .kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  .kind { border: 2px solid var(--card-border); background: var(--bg); color: var(--text); border-radius: 14px; padding: 12px; text-align: left; cursor: pointer; font: inherit; }
+  .kind b { display: block; font-size: 17px; } .kind span { color: var(--muted); font-size: 14px; }
+  .kind[aria-pressed="true"] { border-color: var(--gold); background: #2a2412; }
+  .kind:focus-visible, .seg button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  #t-what .sgrid { margin-top: 0; }
+  #t-what .ms > legend, #t-what .ms > .fh:not([data-deg]) { display: none; }
+  details.one { margin-top: 8px; } details.one > summary, .tmore > summary { cursor: pointer; color: var(--gold); font-weight: 600; font-size: 15px; }
+  .tmore { margin-top: 12px; } .tmore > div { margin-top: 8px; }
+  .picked { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+  .tries { display: flex; gap: 10px; align-items: center; } .tries input[type="number"] { flex: 1; min-width: 0; }
+  .tries .unl { display: flex; gap: 6px; align-items: center; text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; cursor: pointer; }
+  .big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: #1b2a1f; border: 1px solid #2e5a3c; }
+  .big b { font-size: 30px; color: #7be0c3; } .big span { color: var(--muted); }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--card-border); border-radius: 999px; overflow: hidden; }
+  .seg button { background: var(--bg); color: var(--text); border: 0; padding: 10px 16px 8px; font: 600 15px var(--f-ui); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--gold); color: #10131a; }
+  #t-sched { margin-top: 12px; } #t-whentxt { margin: 10px 0 0; }
+  #trow { display: block; padding: 0; background: none; border: 0; border-radius: 0; }
+  .lockable.locked { pointer-events: none; opacity: .55; }
+  html.testmode .actions { position: sticky; bottom: 0; z-index: 5; background: #0a101a; border: 1px solid var(--card-border); border-radius: 16px; padding: 12px 16px; margin-top: 4px; flex-wrap: nowrap; align-items: center; gap: 14px; }
+  .tsum { flex: 1; font-size: 15px; line-height: 1.35; color: var(--text); } .tsum b { color: var(--gold); }
+  html.testmode .actions .btn { white-space: nowrap; }
+  @media (max-width: 600px) { .kinds { grid-template-columns: 1fr; } html.testmode .actions { flex-direction: column; align-items: stretch; } .seg { border-radius: 14px; } .seg button { flex: 1 1 100%; } }
   .also { margin-top: 14px; } .alsolist { display: flex; flex-wrap: wrap; gap: 8px 16px; } .alsolist .cc { opacity: .6; font-size: 12px; }   /* Also give to (2026-12-09) */
 </style>
 </head>
@@ -382,22 +419,44 @@
         <button class="add asgonly" type="button" id="add">+ Add a task</button>
         <p class="hint asgonly">Pick one skill or several (add as many scales as you like). Answers count in any of the chosen skills. Minutes count all time in that game. Each Start button opens the game with the task's Settings, set up for the skill.</p>
       </fieldset>
-      <fieldset class="testonly">
-        <legend>Test details</legend>
-        <div class="tgrid">
-          <label class="f" for="t-name">Test name<input type="text" id="t-name" maxlength="60" placeholder="Unit 3 scales quiz"></label>
-          <label class="f" for="t-grade">Score by<select id="t-grade"><option value="acc">Accuracy (% correct)</option><option value="score">Points</option></select></label>
-          <label class="f" for="t-tries">Tries<select id="t-tries"><option value="0">Unlimited (best score counts)</option><option value="1">One and done</option><option value="2">2 tries (best counts)</option><option value="3">3 tries (best counts)</option><option value="5">5 tries (best counts)</option></select></label>
-          <label class="f" for="t-minn" id="t-minn-l" hidden title="Ending with fewer answers counts the missing ones as wrong">Questions (at least)<input type="number" id="t-minn" min="1" max="500" step="1" value="20" inputmode="numeric"></label>
-          <label class="f chk" for="t-open"><input type="checkbox" id="t-open" checked> Available to students</label>
-          <label class="f" for="t-from">Opens (optional)<input type="datetime-local" id="t-from"></label>
-          <label class="f" for="t-to">Closes (optional)<input type="datetime-local" id="t-to"></label>
-        </div>
-        <p class="hint">Leave Opens and Closes empty for a test that is open whenever "Available" is checked. Fill them in to schedule it: students can only start it between those times (your computer's time zone). Pick the game and its settings above. In Scale Quest, open Settings and choose your scales. Students start the test from a card on the home page.</p>
-      </fieldset>
+      <div class="testonly tsteps" id="tsteps">   <!-- Create a test, five steps (2026-12-14, David approved Claude outputs/test-form-preview.html) -->
+        <section class="tstep" id="tstep1"><div class="sh"><span class="num">1</span><h3>Name and class</h3></div>
+          <div class="trow"><label class="f" for="t-name">Test name<input type="text" id="t-name" maxlength="60" placeholder="Unit 3 scales quiz"></label><div id="clsslot" class="f"></div></div>
+          <details class="tmore" id="alsofold"><summary>Also give it to other classes</summary><div id="alsoslot"></div></details>
+        </section>
+        <div class="task" data-i="0" id="trow"><div data-sets>
+          <section class="tstep lockable" id="tstep2"><div class="sh"><span class="num">2</span><h3>Game and kind of test</h3></div>
+            <div class="trow"><label class="f">Game<select data-k="game" id="t-game"></select></label></div>
+            <div class="kinds" id="t-kinds" role="group" aria-label="Kind of test">
+              <button class="kind" type="button" data-kind="scales"><b>Scales</b><span>Build and name scales</span></button>
+              <button class="kind" type="button" data-kind="ks"><b>Key signatures</b><span>Name the key</span></button>
+              <button class="kind" type="button" data-kind="deg"><b>Scale degrees</b><span>Tonic, dominant… (major keys)</span></button>
+            </div>
+          </section>
+          <section class="tstep lockable" id="tstep3"><div class="sh"><span class="num">3</span><h3>What's on it</h3></div>
+            <div id="t-what"></div>
+          </section>
+          <section class="tstep" id="tstep4"><div class="sh"><span class="num">4</span><h3>Length and tries</h3></div>
+            <div class="trow">
+              <div id="t-len" class="lockable"></div>
+              <label class="f" for="t-minn" id="t-minn-l" hidden title="Ending with fewer answers counts the missing ones as wrong">Questions (at least)<input type="number" id="t-minn" min="1" max="500" step="1" value="20" inputmode="numeric"></label>
+              <label class="f" for="t-tries">Tries (best counts)<span class="tries"><input type="number" id="t-tries" min="1" max="20" step="1" value="1" inputmode="numeric"><label class="unl"><input type="checkbox" id="t-unl"> Unlimited</label></span></label>
+            </div>
+            <div class="big" id="t-big" hidden><b id="t-total"></b><span id="t-totaltxt"></span></div>
+            <details class="tmore lockable" id="t-morebox"><summary>More: question order</summary><div id="t-more" class="trow"></div></details>
+          </section>
+          <div hidden id="t-hid"><span data-sum></span><span data-badge></span></div>
+        </div></div>
+        <section class="tstep" id="tstep5"><div class="sh"><span class="num">5</span><h3>When</h3></div>
+          <div class="seg" id="t-when" role="group" aria-label="When"><button type="button" data-w="now">Open now</button><button type="button" data-w="sched">Schedule it</button><button type="button" data-w="later">Keep it closed for now</button></div>
+          <div class="trow" id="t-sched" hidden><label class="f" for="t-from">Opens<input type="datetime-local" id="t-from"></label><label class="f" for="t-to">Closes<input type="datetime-local" id="t-to"></label></div>
+          <p class="fh" id="t-whentxt"></p>
+        </section>
+      </div>
       <fieldset class="also" id="alsobox" hidden><legend>Also give to</legend><div class="alsolist" id="alsolist"></div>
         <p class="hint" id="alsohint">Each class gets its own copy (same tasks and dates), with its own grades.</p></fieldset>
       <div class="row actions">
+        <div class="tsum testonly" id="t-sum"></div>
         <button class="btn" type="submit" id="save">Save assignment</button>
         <a class="btn ghost asgonly" href="./all/#grades" id="manage" hidden>Manage assignments</a>
       </div>
@@ -546,6 +605,8 @@ const SPECS = {
   brainwaves: {"game": "brainwaves", "name": "Brainwaves", "fields": [{"key": "area", "label": "Brain area", "type": "select", "default": "", "options": [{"value": "", "label": "Any area", "hint": "Opens the whole brain; students pick."}, {"value": "synapse", "label": "Sharp or Flat?", "hint": "Was the second note sharp or flat? A run starts wide and gets closer."}, {"value": "intervals", "label": "Intervals", "hint": "Name the distance between two notes."}, {"value": "chords", "label": "Chord Colors", "hint": "Hear the feeling of major, minor and more."}, {"value": "progressions", "label": "Progressions", "hint": "Four chords play. Name each chord after the first."}, {"value": "scales", "label": "Scales and modes", "hint": "A scale plays. Name it, from major and minor to every mode."}, {"value": "voice", "label": "Pick a Voice", "hint": "Hear a note or chord, then sing your note back (needs a mic)."}, {"value": "pitch", "label": "Perfect Pitch", "hint": "One note plays with no starting note. Name it on the piano."}, {"value": "tuner", "label": "Tuner", "hint": "Tune an instrument’s strings by ear (practice only, not counted in answers)."}]}, {"key": "lv_pitch", "label": "Starting level", "type": "select", "default": "1", "options": [{"value": "1", "label": "1. Two anchors", "hint": "C or G"}, {"value": "2", "label": "2. The triad", "hint": "C, E or G"}, {"value": "3", "label": "3. Five friends", "hint": "C, D, E, G, A"}, {"value": "4", "label": "4. White keys", "hint": "All seven white keys"}, {"value": "5", "label": "5. First black keys", "hint": "White keys plus F# and Bb"}, {"value": "6", "label": "6. All twelve", "hint": "Every note"}, {"value": "7", "label": "7. Anywhere", "hint": "Every note, any octave"}, {"value": "8", "label": "8. Any sound", "hint": "Any octave, any instrument"}, {"value": "9", "label": "9. Ultimate", "hint": "One note, then the Distractors"}], "showIf": {"area": ["pitch"]}}, {"key": "floor", "label": "Starting gap", "type": "select", "default": "1", "options": [{"value": "1", "label": "1. Wide (±50 cents)"}, {"value": "2", "label": "2. Close (±30 cents)"}, {"value": "3", "label": "3. Narrow (±18 cents)"}, {"value": "4", "label": "4. Tight (±10 cents)"}, {"value": "5", "label": "5. Razor (±6 cents)"}, {"value": "6", "label": "6. Hairline (±3 cents)"}], "showIf": {"area": ["synapse"]}}, {"key": "lv_intervals", "label": "Starting level", "type": "select", "default": "1", "options": [{"value": "1", "label": "1. Anchors", "hint": "Octave, 5th and 2nd"}, {"value": "2", "label": "2. Perfect", "hint": "Unison, 4th, 5th, octave"}, {"value": "3", "label": "3. Thirds and sixths", "hint": "Major or minor?"}, {"value": "4", "label": "4. Seconds and sevenths", "hint": "Close and far"}, {"value": "5", "label": "5. Everything up", "hint": "All 13, going up"}, {"value": "6", "label": "6. Every direction", "hint": "Up, down and together"}], "showIf": {"area": ["intervals"]}}, {"key": "lv_chords", "label": "Starting level", "type": "select", "default": "1", "options": [{"value": "1", "label": "1. Bright or dark", "hint": "Major or minor"}, {"value": "2", "label": "2. Tension", "hint": "Major, minor, diminished"}, {"value": "3", "label": "3. All four triads", "hint": "Now augmented too"}, {"value": "4", "label": "4. Floating", "hint": "Major, minor, sus4, sus2"}, {"value": "5", "label": "5. Upside down", "hint": "Four triads, any inversion"}, {"value": "6", "label": "6. Sevenths", "hint": "Major 7, dominant 7, minor 7"}, {"value": "7", "label": "7. Every seventh", "hint": "Plus min-maj 7, half-dim, dim 7"}, {"value": "8", "label": "8. Everything", "hint": "Every chord, any shape"}], "showIf": {"area": ["chords"]}}, {"key": "lv_progressions", "label": "Starting level", "type": "select", "default": "1", "options": [{"value": "1", "label": "1. Home and away", "hint": "Name each chord: I, IV, V"}, {"value": "2", "label": "2. Pop chords", "hint": "Name each chord: I, IV, V, vi"}, {"value": "3", "label": "3. The ii chord", "hint": "I, ii, IV, V, vi"}, {"value": "4", "label": "4. New colors", "hint": "Now iii and bVII too"}, {"value": "5", "label": "5. Minor keys", "hint": "i, iv, V, bIII, bVI, bVII"}, {"value": "6", "label": "6. Everything", "hint": "Major and minor keys mixed"}], "showIf": {"area": ["progressions"]}}, {"key": "lv_scales", "label": "Starting level", "type": "select", "default": "1", "options": [{"value": "1", "label": "1. Major or minor", "hint": "Major or natural minor"}, {"value": "2", "label": "2. Three minors", "hint": "Natural, harmonic, melodic"}, {"value": "3", "label": "3. Five-note scales", "hint": "Pentatonics and the blues"}, {"value": "4", "label": "4. Bright modes", "hint": "Lydian, major, Mixolydian"}, {"value": "5", "label": "5. Dark modes", "hint": "Dorian, minor, Phrygian"}, {"value": "6", "label": "6. All seven modes", "hint": "Lydian to Locrian"}, {"value": "7", "label": "7. Strange colors", "hint": "Whole tone, diminished and more"}, {"value": "8", "label": "8. Everything", "hint": "Every scale and mode"}], "showIf": {"area": ["scales"]}}, {"key": "lv_voice", "label": "Starting level", "type": "select", "default": "1", "options": [{"value": "1", "label": "1. Newbie", "hint": "One note, with a piano to help"}, {"value": "2", "label": "2. Match it", "hint": "One note, 8 seconds"}, {"value": "3", "label": "3. Wide pair", "hint": "Two notes, far apart"}, {"value": "4", "label": "4. Thirds", "hint": "Two notes, a 3rd apart"}, {"value": "5", "label": "5. Wide trio", "hint": "Three notes, open chord"}, {"value": "6", "label": "6. Seconds", "hint": "Two notes, side by side"}, {"value": "7", "label": "7. Close trio", "hint": "Triads in any inversion"}, {"value": "8", "label": "8. Four voices", "hint": "Four notes, any of them"}, {"value": "9", "label": "9. Half steps", "hint": "Two to four notes, half steps"}], "showIf": {"area": ["voice"]}}], "notes": "Brainwaves reads area (a brain area id) and the starting level of that area (floor for Sharp or Flat?, lv_<area> for the others); the student lands on that area's ladder with the level open."},
   synapse: {"game": "synapse", "name": "Brainwaves", "fields": [{"key": "area", "label": "Brain area", "type": "select", "default": "synapse", "options": [{"value": "synapse", "label": "Sharp or Flat?", "hint": "Was the second note sharp or flat? A run starts wide and gets closer."}, {"value": "intervals", "label": "Intervals", "hint": "Name the distance between two notes."}, {"value": "chords", "label": "Chord Colors", "hint": "Hear the feeling of major, minor and more."}, {"value": "progressions", "label": "Progressions", "hint": "Four chords play. Name each chord after the first."}, {"value": "scales", "label": "Scales and modes", "hint": "A scale plays. Name it, from major and minor to every mode."}]}, {"key": "floor", "label": "Starting gap", "type": "select", "default": "1", "options": [{"value": "1", "label": "1. Wide (±50 cents)"}, {"value": "2", "label": "2. Close (±30 cents)"}, {"value": "3", "label": "3. Narrow (±18 cents)"}, {"value": "4", "label": "4. Tight (±10 cents)"}, {"value": "5", "label": "5. Razor (±6 cents)"}, {"value": "6", "label": "6. Hairline (±3 cents)"}], "showIf": {"area": ["synapse"]}}, {"key": "lv_intervals", "label": "Starting level", "type": "select", "default": "1", "options": [{"value": "1", "label": "1. Anchors", "hint": "Octave, 5th and 2nd"}, {"value": "2", "label": "2. Perfect", "hint": "Unison, 4th, 5th, octave"}, {"value": "3", "label": "3. Thirds and sixths", "hint": "Major or minor?"}, {"value": "4", "label": "4. Seconds and sevenths", "hint": "Close and far"}, {"value": "5", "label": "5. Everything up", "hint": "All 13, going up"}, {"value": "6", "label": "6. Every direction", "hint": "Up, down and together"}], "showIf": {"area": ["intervals"]}}, {"key": "lv_chords", "label": "Starting level", "type": "select", "default": "1", "options": [{"value": "1", "label": "1. Bright or dark", "hint": "Major or minor"}, {"value": "2", "label": "2. Tension", "hint": "Major, minor, diminished"}, {"value": "3", "label": "3. All four triads", "hint": "Now augmented too"}, {"value": "4", "label": "4. Floating", "hint": "Major, minor, sus4, sus2"}, {"value": "5", "label": "5. Upside down", "hint": "Four triads, any inversion"}, {"value": "6", "label": "6. Sevenths", "hint": "Major 7, dominant 7, minor 7"}, {"value": "7", "label": "7. Every seventh", "hint": "Plus min-maj 7, half-dim, dim 7"}, {"value": "8", "label": "8. Everything", "hint": "Every chord, any shape"}], "showIf": {"area": ["chords"]}}, {"key": "lv_progressions", "label": "Starting level", "type": "select", "default": "1", "options": [{"value": "1", "label": "1. Home and away", "hint": "Name each chord: I, IV, V"}, {"value": "2", "label": "2. Pop chords", "hint": "Name each chord: I, IV, V, vi"}, {"value": "3", "label": "3. The ii chord", "hint": "I, ii, IV, V, vi"}, {"value": "4", "label": "4. New colors", "hint": "Now iii and bVII too"}, {"value": "5", "label": "5. Minor keys", "hint": "i, iv, V, bIII, bVI, bVII"}, {"value": "6", "label": "6. Everything", "hint": "Major and minor keys mixed"}], "showIf": {"area": ["progressions"]}}, {"key": "lv_scales", "label": "Starting level", "type": "select", "default": "1", "options": [{"value": "1", "label": "1. Major or minor", "hint": "Major or natural minor"}, {"value": "2", "label": "2. Three minors", "hint": "Natural, harmonic, melodic"}, {"value": "3", "label": "3. Five-note scales", "hint": "Pentatonics and the blues"}, {"value": "4", "label": "4. Bright modes", "hint": "Lydian, major, Mixolydian"}, {"value": "5", "label": "5. Dark modes", "hint": "Dorian, minor, Phrygian"}, {"value": "6", "label": "6. All seven modes", "hint": "Lydian to Locrian"}, {"value": "7", "label": "7. Strange colors", "hint": "Whole tone, diminished and more"}, {"value": "8", "label": "8. Everything", "hint": "Every scale and mode"}], "showIf": {"area": ["scales"]}}], "notes": "Tests are saved under the game id synapse (the rules' test list); area picks the brain area of the scored run (no area = Sharp or Flat?)."},
 };
+// Tests: Questions per scale is a number box, 1-20 (2026-12-14, David); assignments keep the 3/5/8/10 menu
+if (document.documentElement.classList.contains('testmode')) { const q = SPECS.scale.fields.find(f => f.key === 'qpk'); Object.assign(q, { type: 'number', min: 1, max: 20, step: 1 }); delete q.options; }
 const COMPOUND = ['6/8', '9/8', '12/8'];
 // two lists whose default follows the difficulty, as in the games: Rooftop's rhythms (the first 4, 6, 14 or 24 of the game's
 // easiest-first ladder) and Earshot's practice intervals (that difficulty's intervals)
@@ -658,8 +719,7 @@ function fieldHtml(g, f, i) {
 const MIN_GAMES = ['tidal', 'rooftop', 'earshot', 'synapse'];
 const minVal = () => Math.max(1, Math.min(500, Math.round(+$('t-minn').value) || 20));
 const minPatch = (fs, g) => MIN_GAMES.includes(g) ? { min_n: minVal() } : fs ? { min_n: fs.deleteField() } : {};
-function syncMin() { const l = $('t-minn-l'); if (l) l.hidden = !TESTMODE || $('t-grade').value === 'score' || !MIN_GAMES.includes((S.tasks[0] || {}).game); }
-document.addEventListener('change', e => { if (e.target && e.target.id === 't-grade') syncMin(); });
+function syncMin() { const l = $('t-minn-l'); if (l) l.hidden = !TESTMODE || (S.edit && S.edit.t.grade === 'score') || !MIN_GAMES.includes((S.tasks[0] || {}).game); }
 function testLen(g, c) {
   if (g !== 'scale' || !c) return 0;
   if (+c.ksLevel >= 1) return +c.ksLevel <= 2 ? 7 : 10;
@@ -698,6 +758,7 @@ function syncSets(row) {
   if (qe) { qe.hidden = !qn; qe.textContent = qn ? `This test is ${qn} question${qn > 1 ? 's' : ''} long. Ending early counts the rest as wrong.` : ''; }
   const custom = isCustom(g, cur), b = box.querySelector('[data-badge]');
   b.textContent = custom ? 'Custom settings' : 'Default settings'; b.classList.toggle('on', custom);
+  if (TESTMODE) updTest();
 }
 
 // ---------- state ----------
@@ -718,6 +779,8 @@ const legacyKey = a => { const stable = v => Array.isArray(v) ? '[' + v.map(stab
 // + New assignment starts with no class picked: the teacher taps one
 // Inside the dashboard (embed=1) the class comes from its "Viewing class" menu (2026-12-09, David: no second class pick).
 const EMBED = APARAMS.get('embed') === '1';
+// ?preview=1 on this computer only (localhost): sample classes, no sign-in, nothing saved (2026-12-14, to check the test form)
+const PREVIEW = APARAMS.get('preview') === '1' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const S = { email: '', classes: [], code: APARAMS.has('new') && !TESTMODE && !EMBED ? '' : APARAMS.get('code') || '', when: 'today', tasks: [newTask()] };
 const cls = () => S.classes.find(c => c.code === S.code);
 // Classes are picked by tapping their card (2026-11-15). Not while one saved assignment is open for editing, and the
@@ -758,6 +821,7 @@ async function signOut() {
   S.email = ''; S.classes = []; signInScreen();
 }
 async function start() {
+  if (PREVIEW) { S.email = 'preview@example.com'; $('who').innerHTML = 'Preview: sample classes, nothing is saved'; $('gate').hidden = true; $('main').hidden = false; return loadClasses(); }
   try {
     const { auth, authMod } = await fbAuth();
     const user = await wait(new Promise(res => { const off = authMod.onAuthStateChanged(auth, u => { off(); res(u); }); }));
@@ -770,7 +834,7 @@ async function start() {
 async function loadClasses() {
   msg('');
   try {
-    S.classes = await run(async ({ fs, db }) => (await fs.getDocs(fs.query(fs.collection(db, 'classes'), fs.where('ownerEmail', '==', S.email)))).docs
+    S.classes = PREVIEW ? [{ code: 'DEMO01', name: 'Demo class' }, { code: 'DEMO02', name: 'Demo class 2' }] : await run(async ({ fs, db }) => (await fs.getDocs(fs.query(fs.collection(db, 'classes'), fs.where('ownerEmail', '==', S.email)))).docs
       .map(d => ({ code: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name))));
   } catch (e) { S.classes = []; $('classes').innerHTML = `<li class="msg" role="alert">${esc(errText(e))}</li>`; }
   if (!S.classes.some(c => c.code === S.code)) S.code = APARAMS.has('code') && !TESTMODE ? '' : (S.classes[0] || {}).code || '';
@@ -782,7 +846,7 @@ async function loadClasses() {
   $('pick-hint').hidden = !canPick();
   $('pick-hint').textContent = cls() ? 'Tap a different class to switch.' : 'Tap a class to give it an assignment.';
   $('form').hidden = !cls();
-  $('c-card').hidden = !TESTMODE && EMBED && !!cls();   // the dashboard's top menu already picked it
+  $('c-card').hidden = !TESTMODE && EMBED && !!cls(); $('c-card').classList.toggle('empty', TESTMODE && !S.classes.length);   // the dashboard's top menu already picked it
   if (!S.classes.length && !$('classes').querySelector('.msg')) $('classes').innerHTML = '<li>You have no classes yet. <a href="all/?newclass=1" target="_top">➕ Make a class</a> on the All games dashboard.</li>';
   pickClass();
   if (!TESTMODE && APARAMS.has('code') && !APARAMS.has('new') && !cls()) $('classes').innerHTML = '<li class="msg">The selected class is unavailable.</li>';   // + New assignment starts unpicked on purpose
@@ -832,7 +896,7 @@ S.also = new Set();
 function renderAlso(editing) {
   const others = editing || (TESTMODE && EDIT) ? [] : S.classes.filter(x => x.code !== S.code);   // tests too (David 2026-12-09), not when editing one
   $('alsohint').textContent = TESTMODE ? 'Each class gets its own copy of the test, with its own results.' : 'Each class gets its own copy (same tasks and dates), with its own grades.';
-  $('alsobox').hidden = !others.length;
+  $('alsobox').hidden = !others.length; const af = $('alsofold'); if (af) af.hidden = !TESTMODE || !others.length;
   $('alsolist').innerHTML = others.map(x => `<label class="cb"><input type="checkbox" data-also="${esc(x.code)}"${S.also.has(x.code) ? ' checked' : ''}> ${esc(x.name)} <span class="cc">${esc(x.code)}</span></label>`).join('');
 }
 $('alsolist').addEventListener('change', e => { const k = e.target.dataset.also; if (!k) return; if (e.target.checked) S.also.add(k); else S.also.delete(k); });
@@ -848,6 +912,7 @@ const skillOptions = (g, chosen) => `<option value="">${chosen.length ? 'Add ano
 }).join('');
 const skillChips = t => skillsOf(t).length ? `<div class="skchips">${skillsOf(t).map((s, j) => `<span class="skchip">${esc(s)}<button type="button" data-k="unskill" data-j="${j}" aria-label="Remove ${esc(s)}">✕</button></span>`).join('')}</div>` : '';
 function renderTasks() {
+  if (TESTMODE) return renderTest();
   $('tasks').innerHTML = S.tasks.map((t, i) => `<div class="task" data-i="${i}" role="group" aria-label="Task ${i + 1}">
     <label class="f tg">Game<select data-k="game">${GAMES.filter(g => TESTMODE ? TEST_GAMES.includes(g.id) : g.id !== 'synapse' && (g.id !== 'listen' || t.game === 'listen')).map(g => `<option value="${g.id}"${g.id === t.game ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>
     <div class="f ts"><label class="f" style="gap:5px">Skills<select data-k="skill"${t.game === 'any' ? ' disabled' : ''}>${skillOptions(t.game, skillsOf(t))}</select></label>${skillChips(t)}</div>
@@ -861,12 +926,85 @@ function renderTasks() {
   $('add').hidden = S.tasks.length >= 3;
   syncMin();
 }
+// ---------- Create a test: five steps (2026-12-14, David approved Claude outputs/test-form-preview.html) ----------
+// Steps 2-4 are the .task row #trow (its [data-sets] box holds every setting, so the settings code above works unchanged).
+// Scale Quest: the kind of test (Scales / Key signatures / Scale degrees) sets ksLevel and deg, so no leftover setting can change the test.
+const PLACE = { keys: 'what', ksLevel: 'ks', degFocus: 'deg', clef: 'clef', qpk: 'len', order: 'more', mode: 'more' };   // Scale Quest; other games: all in step 3
+const kindOf = c => +c.ksLevel >= 1 ? 'ks' : c.deg ? 'deg' : 'scales';
+function renderTest() {
+  const t = S.tasks[0], g = t.game, fs = fieldsOf(g);
+  $('t-game').innerHTML = GAMES.filter(x => TEST_GAMES.includes(x.id)).map(x => `<option value="${x.id}"${x.id === g ? ' selected' : ''}>${esc(x.name)}</option>`).join('');
+  const pick = where => fs.filter(f => (g === 'scale' ? PLACE[f.key] || 'hid' : 'what') === where).map(f => fieldHtml(g, f, 0)).join('');
+  $('t-what').innerHTML = g === 'scale'
+    ? `<div id="t-p-scales">${pick('what')}<p class="picked" id="t-picked"></p></div><div id="t-p-ks" class="trow">${pick('ks')}</div><div id="t-p-deg" class="trow" style="margin-top:12px">${pick('deg')}</div><div class="trow" style="margin-top:14px">${pick('clef')}</div>`
+    : fs.length ? `<div class="sgrid">${pick('what')}</div>` : '<p class="fh">No settings for this game.</p>';
+  $('t-len').innerHTML = pick('len'); $('t-more').innerHTML = pick('more');
+  $('t-hid').querySelectorAll('.sf').forEach(x => x.remove()); $('t-hid').insertAdjacentHTML('beforeend', pick('hid'));
+  const ms = $('t-what').querySelector('.ms[data-f="keys"]');   // one row of quick picks; the long lists fold under "Pick scales one by one"
+  if (ms) { const d = document.createElement('details'), gr = ms.querySelector('.grps'); d.className = 'one'; d.innerHTML = '<summary>Pick scales one by one</summary>'; gr.before(d); d.append(gr); }
+  const k0 = $('t-what').querySelector('[data-s="ksLevel"] option[value="0"]'); if (k0) k0.remove();
+  syncSets($('trow')); syncMin();
+}
+const clampN = (v, lo, hi, d) => { const n = Math.round(+v); return Number.isFinite(n) && String(v).trim() !== '' ? Math.max(lo, Math.min(hi, n)) : d; };
+const triesVal = () => $('t-unl').checked ? 0 : clampN($('t-tries').value, 1, 20, 1);
+function setTries(n) { $('t-unl').checked = !n; $('t-tries').value = String(n || 2); }
+const optLabel = (g, k, v) => { const f = fieldOf(g, k); const o = f && f.options && f.options.find(x => x.value === v); return o ? plain(o.label) : ''; };
+function updTest() {
+  const t = S.tasks[0]; if (!t || !$('trow')) return;
+  const g = t.game, c = t.settings || {}, sc = g === 'scale', k = sc ? kindOf(c) : '';
+  $('t-kinds').hidden = !sc;
+  $('t-kinds').querySelectorAll('.kind').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === k)));
+  let keysN = 0;
+  if (sc && $('t-p-scales')) {
+    $('t-p-scales').hidden = k === 'ks'; $('t-p-ks').hidden = k !== 'ks'; $('t-p-deg').hidden = k !== 'deg';
+    const q = $('t-len').querySelector('[data-f="qpk"]'); if (q) q.hidden = k === 'ks' || c.mode === 'chaos';
+    $('t-morebox').hidden = k === 'ks';
+    const keys = (Array.isArray(c.keys) ? c.keys : []).filter(x => k !== 'deg' || !String(x).includes(':')); keysN = Math.max(1, keys.length);
+    $('t-picked').textContent = `${keys.length} scale${keys.length === 1 ? '' : 's'} picked${k === 'deg' ? ' (major keys only' + (keys.length ? '' : ': C is used') + ')' : ''}`;
+  } else $('t-morebox').hidden = !$('t-more').innerHTML;
+  const mn = MIN_GAMES.includes(g), n = sc ? testLen(g, c) : mn ? minVal() : 0;
+  $('t-big').hidden = !n;
+  if (n) {
+    $('t-total').textContent = n;
+    $('t-totaltxt').textContent = `${mn ? 'answers at least' : 'questions'} · about ${Math.max(2, Math.round(n * 20 / 60))} to ${Math.max(3, Math.round(n * 32 / 60))} minutes · ending early counts the ${mn ? 'missing ones' : 'rest'} as wrong`;
+  }
+  $('t-tries').disabled = $('t-unl').checked;
+  const tw = S.tw || 'now';
+  $('t-when').querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.w === tw)));
+  $('t-sched').hidden = tw !== 'sched';
+  $('t-whentxt').textContent = tw === 'now' ? 'Students can start it as soon as you save it.' : tw === 'sched' ? "Students can only start it between these times (your computer's time zone). Leave one empty for no limit on that side." : 'Nobody can start it until you open it from the Tests list.';
+  // the summary bar beside the button
+  const what = !sc ? `${esc(GNAME[g])}${setsSummary(g, c) ? ' · ' + esc(setsSummary(g, c)) : ''}`
+    : k === 'ks' ? `Key signatures, level ${+c.ksLevel}` : c.mode === 'chaos' ? `CHAOS on ${keysN} scale${keysN === 1 ? '' : 's'}` : k === 'deg' ? `Scale degrees in ${keysN} key${keysN === 1 ? '' : 's'}` : `${keysN} scale${keysN === 1 ? '' : 's'}`;
+  const tr = triesVal(), cl = cls();
+  $('t-sumtxt').innerHTML = [`<b>${esc($('t-name').value.trim() || 'Untitled test')}</b>`, what, n ? `<b>${mn ? 'at least ' : ''}${n} ${mn ? 'answers' : 'questions'}</b>` : '',
+    sc ? esc(optLabel(g, 'clef', c.clef)) : '', !tr ? 'Unlimited tries' : tr === 1 ? 'One and done' : tr + ' tries', cl ? esc(cl.name) + (S.also.size ? ` + ${S.also.size} more` : '') : '',
+    tw === 'now' ? 'opens now' : tw === 'sched' ? 'scheduled' : 'closed for now'].filter(Boolean).join(' · ');
+}
+function testInit() {
+  $('clsslot').append($('cls-label')); $('alsoslot').append($('alsobox'));
+  $('t-sum').innerHTML = '<div id="t-sumtxt"></div>'; $('t-sum').append($('msg'));
+  setTries(2);
+  $('t-kinds').addEventListener('click', e => {
+    const b = e.target.closest('[data-kind]'); if (!b) return;
+    const c = S.tasks[0].settings, k = b.dataset.kind;
+    if (+c.ksLevel) S.lastKs = +c.ksLevel;
+    c.ksLevel = k === 'ks' ? (+c.ksLevel || S.lastKs || 1) : 0; c.deg = k === 'deg';
+    syncSets($('trow')); msg('');
+  });
+  $('t-when').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; S.tw = b.dataset.w; updTest(); msg(''); });
+  $('form').addEventListener('input', e => {
+    if (e.target.dataset.s === 'qpk') { const v = Math.round(+e.target.value); if (v >= 1 && v <= 20) S.tasks[0].settings.qpk = v; }
+    updTest();
+  });
+  $('form').addEventListener('change', () => updTest());
+}
 // Brainwaves: the first brain area picked as a skill is also where Start opens (while the Brain area setting is still "Any area")
 const BW_AREA_ID = { 'Sharp or Flat?': 'synapse', 'Intervals': 'intervals', 'Chord Colors': 'chords', 'Progressions': 'progressions', 'Scales and modes': 'scales', 'Pick a Voice': 'voice', 'Perfect Pitch': 'pitch' };
 // Scale Quest: picking the Key signatures skill starts the ladder at level 1 (the teacher can change the level).
 function ksAuto(t) { if (t.game === 'scale' && t.settings && !t.settings.ksLevel && skillsOf(t).includes('Key signatures')) t.settings.ksLevel = 1; }
 function bwArea(t) { if (t.game === 'brainwaves' && t.settings && !t.settings.area && BW_AREA_ID[skillsOf(t)[0]]) t.settings.area = BW_AREA_ID[skillsOf(t)[0]]; }
-$('tasks').addEventListener('change', e => {
+$('form').addEventListener('change', e => {
   const row = e.target.closest('.task'), k = e.target.dataset.k; if (!row || !k) return;
   const t = S.tasks[+row.dataset.i];
   if (k === 'game') { t.game = e.target.value; t.skills = []; t.settings = setsFrom(t.game); t.open = false; renderTasks(); }
@@ -880,8 +1018,8 @@ $('tasks').addEventListener('change', e => {
   }
   msg('');
 });
-$('tasks').addEventListener('input', e => { const row = e.target.closest('.task'); if (row && e.target.dataset.k === 'goal') S.tasks[+row.dataset.i].goal = e.target.value; });
-$('tasks').addEventListener('click', e => {
+$('form').addEventListener('input', e => { const row = e.target.closest('.task'); if (row && e.target.dataset.k === 'goal') S.tasks[+row.dataset.i].goal = e.target.value; });
+$('form').addEventListener('click', e => {
   const u = e.target.closest('[data-k="unskill"]');
   if (u) { const row = u.closest('.task'), t = S.tasks[+row.dataset.i]; t.skills = skillsOf(t).filter((_, j) => j !== +u.dataset.j); renderTasks(); const sel = $('tasks').querySelectorAll('.task')[+row.dataset.i].querySelector('select[data-k="skill"]'); if (sel) sel.focus(); return; }
   const b = e.target.closest('[data-k="remove"]'); if (!b) return;
@@ -889,7 +1027,7 @@ $('tasks').addEventListener('click', e => {
   const first = $('tasks').querySelector('select'); if (first) first.focus();
 });
 // the Settings area: data-s = a setting's key (select, number, toggle, or one checkbox of a list)
-$('tasks').addEventListener('change', e => {
+$('form').addEventListener('change', e => {
   const k = e.target.dataset.s, row = e.target.closest('.task'); if (!k || !row) return;
   const t = S.tasks[+row.dataset.i], f = fieldOf(t.game, k), cur = t.settings; let v;
   if (f.type === 'multi') v = optsOf(f).map(o => o.value).filter(x => (x === e.target.value ? e.target.checked : cur[k].includes(x)));
@@ -900,7 +1038,7 @@ $('tasks').addEventListener('change', e => {
   if (t.game === 'scale' && /^map/.test(k)) { syncMapUnit(t); renderTasks(); }
 });
 // Reset to game defaults, a quick pick (preset), or All / None for one group of a list
-$('tasks').addEventListener('click', e => {
+$('form').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'), row = b && b.closest('.task'); if (!row) return;
   const t = S.tasks[+row.dataset.i], g = t.game, cur = t.settings, act = b.dataset.act;
   if (act === 'reset') t.settings = setsFrom(g);
@@ -910,7 +1048,7 @@ $('tasks').addEventListener('click', e => {
   }
   syncSets(row); msg('');
 });
-$('tasks').addEventListener('toggle', e => { if (e.target.matches('[data-sets]')) S.tasks[+e.target.closest('.task').dataset.i].open = e.target.open; }, true);
+$('form').addEventListener('toggle', e => { if (e.target.matches('[data-sets]')) S.tasks[+e.target.closest('.task').dataset.i].open = e.target.open; }, true);
 $('add').addEventListener('click', () => {
   if (S.tasks.length >= 3) return;
   S.tasks.push(newTask()); renderTasks();
@@ -968,7 +1106,7 @@ function build() {
 const toInput = ms => { const d = new Date(ms), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 async function loadEdit() {
   try {
-    const got = await run(async ({ fs, db }) => {
+    const got = PREVIEW ? await Promise.resolve({ t: { name: 'Old points test', game: 'scale', class_code: 'DEMO01', owner: S.email, grade: 'score', tries: 0, open: false, settings: { ksLevel: 3, keys: ['C'], qpk: 5 } }, started: APARAMS.has('started') }) : await run(async ({ fs, db }) => {
       const snap = await fs.getDoc(fs.doc(db, 'tests', EDIT));
       if (!snap.exists()) return null;
       const t = snap.data(), any = await fs.getDocs(fs.query(fs.collection(db, 'test_results'), fs.where('test', '==', EDIT), fs.where('owner', '==', S.email), fs.limit(1)));
@@ -980,26 +1118,35 @@ async function loadEdit() {
     S.code = t.class_code; $('cls').value = t.class_code; $('cls').disabled = true;
     S.tasks = [{ ...newTask(), game: t.game, settings: setsFrom(t.game, t.settings), open: false }];
     renderTasks(); renderClasses();
-    $('t-name').value = t.name || ''; $('t-grade').value = t.grade || 'acc'; $('t-tries').value = String(t.tries || 0); $('t-minn').value = String(t.min_n || 20); syncMin(); $('t-open').checked = !!t.open;
+    $('t-name').value = t.name || ''; setTries(+t.tries || 0); $('t-minn').value = String(t.min_n || 20); syncMin();
     $('t-from').value = t.opens_at ? toInput(t.opens_at.toMillis ? t.opens_at.toMillis() : t.opens_at) : ''; $('t-to').value = t.closes_at ? toInput(t.closes_at.toMillis ? t.closes_at.toMillis() : t.closes_at) : '';
-    if (got.started) { $('tasks').style.cssText = 'pointer-events:none;opacity:.55'; $('t-grade').disabled = true; $('tasks').setAttribute('aria-disabled', 'true'); msg('Students have already started this test, so the game, its settings and the scoring are locked. You can still change the name, times, tries and availability.', true); }
+    S.tw = !t.open ? 'later' : t.opens_at || t.closes_at ? 'sched' : 'now'; updTest();
+    if (got.started) { document.querySelectorAll('#tsteps .lockable').forEach(x => { x.classList.add('locked'); x.setAttribute('aria-disabled', 'true'); }); msg("Students have already started this test, so the game and what's on it are locked. You can still change the name, tries and when it's open.", true); }
   } catch (err) { msg(errText(err)); }
 }
 async function saveTest(c) {
   const name = $('t-name').value.trim(), t = S.tasks[0];
   if (!name) { msg('Give the test a name.'); $('t-name').focus(); return; }
   const bad = SPECS[t.game] && setsErr(t.game, t.settings);
-  if (bad) { msg(`Settings: ${bad[1]}`); const box = $('tasks').querySelector('[data-sets]'); if (box) { t.open = box.open = true; const f = $('tasks').querySelector(`[data-s="${bad[0]}"]`); if (f) f.focus(); } return; }
+  if (bad) { msg(`What's on it: ${bad[1]}`); const f = $('trow').querySelector(`[data-s="${bad[0]}"]`); if (f) { const d = f.closest('details'); if (d) d.open = true; f.focus(); } return; }
+  const rawT = Number($('t-tries').value);
+  if (!$('t-unl').checked && !(Number.isInteger(rawT) && rawT >= 1 && rawT <= 20)) { msg('Tries must be a whole number from 1 to 20 (or tick Unlimited).'); $('t-tries').focus(); return; }
+  const tries = triesVal();
+  if (t.game === 'scale' && t.settings.mode !== 'chaos' && !+t.settings.ksLevel) { const q = Number(t.settings.qpk); if (!(Number.isInteger(q) && q >= 1 && q <= 20)) { msg('Questions per scale must be from 1 to 20.'); return; } }
   const settings = SPECS[t.game] ? setsOut(t.game, t.settings) : {};
-  const from = $('t-from').value ? new Date($('t-from').value) : null, to = $('t-to').value ? new Date($('t-to').value) : null;
+  // When (2026-12-14): Open now = open, no times; Schedule it = open between the times; Keep it closed = open false
+  const tw = S.tw || 'now', sch = tw === 'sched', open = tw !== 'later';
+  const from = sch && $('t-from').value ? new Date($('t-from').value) : null, to = sch && $('t-to').value ? new Date($('t-to').value) : null;
+  if (sch && !from && !to) { msg('Pick when it opens, when it closes, or both.'); $('t-from').focus(); return; }
   if (from && to && to <= from) { msg('Closes must be after Opens.'); $('t-to').focus(); return; }
   if (to && to <= new Date()) { msg('That close time has already passed.'); $('t-to').focus(); return; }
+  if (PREVIEW) { console.log('preview: would save', JSON.stringify({ name, game: t.game, settings, grade: EDIT ? '(unchanged)' : 'acc', tries, open, from, to, ...minPatch(null, t.game) })); msg('Preview: nothing saved (see the console).', true); return; }
   if (EDIT) {
     if (!S.edit) { msg('Still loading the test. Try again in a moment.'); return; }
     $('save').disabled = true; $('save').textContent = 'Saving…'; msg('');
     try {
-      const locked = S.edit.started;
-      await run(({ fs, db }) => fs.updateDoc(fs.doc(db, 'tests', EDIT), { name, tries: +$('t-tries').value, ...minPatch(fs, t.game), open: $('t-open').checked, ...(locked ? {} : { game: t.game, settings, grade: $('t-grade').value }), opens_at: from ? fs.Timestamp.fromDate(from) : fs.deleteField(), closes_at: to ? fs.Timestamp.fromDate(to) : fs.deleteField() }));
+      const locked = S.edit.started;   // grade is left as it was: old 'score' tests keep working (2026-12-14)
+      await run(({ fs, db }) => fs.updateDoc(fs.doc(db, 'tests', EDIT), { name, tries, ...minPatch(fs, t.game), open, ...(locked ? {} : { game: t.game, settings }), opens_at: from ? fs.Timestamp.fromDate(from) : fs.deleteField(), closes_at: to ? fs.Timestamp.fromDate(to) : fs.deleteField() }));
       msg(`Saved changes to "${name}".${from && from > new Date() ? ' It opens ' + from.toLocaleString() + '.' : ''}`, true);
       try { parent.postMessage({ type: 'mtg-test-saved', id: EDIT }, location.origin); } catch {}
     } catch (err) { msg(errText(err, true)); }
@@ -1009,16 +1156,17 @@ async function saveTest(c) {
   $('save').disabled = true; $('save').textContent = 'Saving…'; msg('');
   try {
     // Also give to (2026-12-09): the same test is created once per checked class, each with its own results
+    // grade 'acc' always (2026-12-14, David): the grade is accuracy, points are shown and break ties
     const done = [], failed = [];
     for (const cc of [c, ...[...S.also].filter(x => x !== c.code).map(x => S.classes.find(y => y.code === x)).filter(Boolean)]) {
-      try { await run(({ fs, db }) => fs.addDoc(fs.collection(db, 'tests'), { name, game: t.game, class_code: cc.code, owner: S.email, settings, grade: $('t-grade').value, tries: +$('t-tries').value, ...minPatch(null, t.game), open: $('t-open').checked, ...(from ? { opens_at: fs.Timestamp.fromDate(from) } : {}), ...(to ? { closes_at: fs.Timestamp.fromDate(to) } : {}), created_at: fs.serverTimestamp() })); done.push(cc.name); }
+      try { await run(({ fs, db }) => fs.addDoc(fs.collection(db, 'tests'), { name, game: t.game, class_code: cc.code, owner: S.email, settings, grade: 'acc', tries, ...minPatch(null, t.game), open, ...(from ? { opens_at: fs.Timestamp.fromDate(from) } : {}), ...(to ? { closes_at: fs.Timestamp.fromDate(to) } : {}), created_at: fs.serverTimestamp() })); done.push(cc.name); }
       catch (err) { if (cc === c) throw err; failed.push(cc.name); }
     }
     S.also = new Set(); renderAlso(null);
     if (failed.length) msg(`Test "${name}" saved for ${done.join(', ')}. Could not save for ${failed.join(', ')}: try again from that class.`);
-    else msg(`Test "${name}" saved for ${done.join(', ')}.${!$('t-open').checked ? ' It is switched off. Turn it on from the Tests tab.' : from && from > new Date() ? ' It opens ' + from.toLocaleString() + '.' : ' Students see it on the home page now.'}`, true);
+    else msg(`Test "${name}" saved for ${done.join(', ')}.${!open ? ' It is closed: open it from the Tests list.' : from && from > new Date() ? ' It opens ' + from.toLocaleString() + '.' : ' Students see it on the home page now.'}`, true);
     $('t-from').value = $('t-to').value = '';
-    $('t-name').value = '';
+    $('t-name').value = ''; S.tw = 'now'; updTest();
     try { parent.postMessage({ type: 'mtg-test-saved' }, location.origin); } catch {}
   } catch (err) { msg(errText(err, true)); }
   finally { $('save').disabled = false; $('save').textContent = 'Create test'; }
@@ -1096,9 +1244,10 @@ $('form').addEventListener('submit', async e => {
 $('signout').addEventListener('click', signOut);
 if (TESTMODE) {
   document.querySelector('h1').textContent = 'Create a test';
-  document.querySelector('.sub').textContent = 'Pick a game, its settings and the scales. Students take it from a card on the home page. You choose unlimited tries (best score counts) or one and done.';
+  document.querySelector('.sub').textContent = 'Five short steps. Students take it from a card on their home page.';
+  testInit();
   $('a-head').textContent = 'New test'; $('save').textContent = 'Create test'; document.title = 'Create a Test · Music Theory Academy';
-  if (EDIT) { document.querySelector('h1').textContent = 'Edit a test'; document.querySelector('.sub').textContent = 'Change the name, when it opens and closes, tries, availability, and (until a student starts it) the game, settings and scoring.'; $('a-head').textContent = 'Edit test'; $('save').textContent = 'Save changes'; document.title = 'Edit a Test · Music Theory Academy'; }
+  if (EDIT) { document.querySelector('h1').textContent = 'Edit a test'; document.querySelector('.sub').textContent = 'Change the name, tries and when it is open, and (until a student starts it) the game and what is on it.'; $('a-head').textContent = 'Edit test'; $('save').textContent = 'Save changes'; document.title = 'Edit a Test · Music Theory Academy'; }
   document.querySelector('label[for="cls"]').firstChild.textContent = 'Class ';
 }
 start();
