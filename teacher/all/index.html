@@ -1775,7 +1775,8 @@ setInterval(() => { if (live && S.view === 'tests' && !document.hidden) render()
 const resultsQuery = (fs, db, t) => fs.query(fs.collection(db, 'test_results'), fs.where('test', '==', t.id), fs.where('owner', '==', S.email));
 function resultRow(d, t) {
   const r = d.data();
-  return { id: d.id, game: t.game, name: r.student || 'Student', best: num(r.best), unit: t.grade === 'score' ? '' : '%', acc: r.tries ? num(r.best_acc) : null, pts: r.tries ? num(r.best_score) : null, prog: r.prog && typeof r.prog === 'object' ? { n: num(r.prog.n), r: num(r.prog.r), of: num(r.prog.of), at: toMs(r.prog.at) } : null, tries: num(r.tries), log: Array.isArray(r.log) ? r.log : [], clef: CLEF_NAME[r.clef] || '', dateMs: toMs(r.updated_at), st: num(r.best) > 0 ? 'Finished' : (Date.now() - toMs(r.updated_at) < 20 * 60000 ? 'Playing now' : 'Started') };
+  return { id: d.id, game: t.game, name: r.student || 'Student', best: num(r.best), unit: t.grade === 'score' ? '' : '%', acc: r.tries ? num(r.best_acc) : null, pts: r.tries ? num(r.best_score) : null, prog: r.prog && typeof r.prog === 'object' ? { n: num(r.prog.n), r: num(r.prog.r), of: num(r.prog.of), at: toMs(r.prog.at) } : null, tries: num(r.tries), log: Array.isArray(r.log) ? r.log : [], clef: CLEF_NAME[r.clef] || '', dateMs: toMs(r.updated_at), st: (() => { const L = Array.isArray(r.log) ? r.log : [], open = L.length ? L[L.length - 1].v === -1 : num(r.best) === 0, recent = Date.now() - toMs(r.updated_at) < 20 * 60000;   // a later try counts as Playing now too (2026-12-14)
+    return open && recent ? 'Playing now' : num(r.best) > 0 || L.some(x => x.v >= 0) ? 'Finished' : 'Started'; })() };
 }
 function testSummary(rows) {
   if (S.testId === '__all') return `${rows.length} test${rows.length === 1 ? '' : 's'} in this class. Click a test's name to see its results.`;
