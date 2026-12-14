@@ -1401,7 +1401,7 @@ function render() {
     ? G[S.game].name + ' does not keep daily practice records yet. Open Scores to see its results.'
     : S.view === 'progress' ? (S.allRec ? 'One row per student per game per day. Accuracy is correct answers out of all answers.' : 'One row per student for the time range, all their games added up. Practiced = the keys, levels and skills they worked on most. Click a student for every game and day.')
     : S.view === 'scores' && S.code === WORLD ? 'World: the top 50 scores in each game from every class and the world boards, all time (the time range does not apply). Details shows each score\'s class.'
-    : S.view === 'tests' ? 'Best score is the highest of all tries. Grade = accuracy of the best try as points out of the test\'s "Grade out of" (20 unless you change it), e.g. 95% of 20 = 19/20. Students who have not started do not appear.'
+    : S.view === 'tests' ? 'Best score is the highest of all tries. Grade = accuracy of the best try as points out of the test\'s "Grade out of" (the number of questions in the test unless you change it, e.g. 50 right of 52 = 50/52). Students who have not started do not appear.'
     : S.view === 'activity' && !amAdmin() ? 'Who is playing: one row each time a student in your classes opens a game and stays at least 20 seconds. On screen = time the game was open and visible; Playing = time spent answering (pauses over 2 minutes don\'t count). Furthest = the highest level, town, floor or number of keys reached. Playing now = seen in the last few minutes. By player adds up each student\'s visits for the time range. Visits are deleted after 30 days.'
     : S.view === 'activity' ? 'One row each time someone opens a game and stays at least 20 seconds (once per game per browser tab). Teacher = who owns the class the student had picked. By teacher adds up every visit from each teacher\'s classes. On screen = time the game was open and visible; Playing = time spent answering (pauses over 2 minutes don\'t count). Furthest = the highest level, town, floor or number of keys reached. A visit updates every 3 minutes and when the player leaves, so Playing now means seen in the last few minutes. By player adds up each person\'s visits for the time range (all guests share one row). Super Genius shows time only. Visits before Nov 2 have no time or answers. Records stay until you clean them up.'
     : S.view === 'admin' ? 'Time is student practice time recorded in each teacher\'s classes (not teacher log-ins, and not tests). Earshot Saloon records scores only, so it shows no minutes. What they practice lists the most used levels, keys, scale types, modes and time signatures in the records.' : '';
@@ -1709,7 +1709,12 @@ async function loadTests() {
   if (!TEST_MODES[S.testId] && !S.tests.some(t => t.id === S.testId)) S.testId = (S.tests.find(t => tstate(t) === 'open') || S.tests[0] || {}).id || '';
 }
 // Grades as points for the grade book: accuracy of the best try times the test's "Grade out of" (20 unless the teacher changes it).
-const outOf = t => num(t && t.out_of) || 20;
+// Grade out of (2026-12-14, David: 'any test… out of that number of questions, not a set 20'): every test defaults to its
+// number of questions: Scale Quest as the test form's testLen and the game; The Big Score 5 vault layers; the others the
+// "Questions (at least)" number (min_n, default 20). A teacher's own number (out_of) always wins.
+const testQs = t => { const c = (t && t.settings) || {}; if (!t) return 0; if (t.game === 'rhythm') return 5; if (t.game !== 'scale') return num(t.min_n) || 20; if (+c.ksLevel >= 1) return +c.ksLevel <= 2 ? 7 : 10; if (c.mode === 'chaos') return 20;
+  let k = Array.isArray(c.keys) ? c.keys : []; if (c.deg) k = k.filter(x => !String(x).includes(':')); return Math.max(1, k.length) * (+c.qpk || 5); };
+const outOf = t => num(t && t.out_of) || Math.min(1000, testQs(t)) || 20;
 const gradeOf = (acc, t) => acc == null ? '' : `${Math.round(acc * outOf(t) / 100)}/${outOf(t)}`;
 function gradeCell(g) { return g ? esc(g) : '<span style="color:var(--muted)">–</span>'; }
 // The Test menu also offers two views of every test in the class (one query of test_results for the class).
