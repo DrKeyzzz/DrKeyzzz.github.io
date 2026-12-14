@@ -1113,8 +1113,11 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/tests/$(id)).data;
     }
     function resultOk(d) {
-      return d.keys().hasOnly(['test', 'class_code', 'owner', 'game', 'sid', 'student', 'tries', 'best', 'best_acc', 'best_score', 'clef', 'log', 'updated_at'])
+      return d.keys().hasOnly(['test', 'class_code', 'owner', 'game', 'sid', 'student', 'tries', 'best', 'best_acc', 'best_score', 'clef', 'log', 'prog', 'updated_at'])
         && (!('log' in d) || (d.log is list && d.log.size() <= 20))   // each try: { s, e, v } (2026-12-11)
+        // live progress of the try that is running (2026-12-14): answered, right, planned length (0 = unknown), when
+        && (!('prog' in d) || (d.prog is map && d.prog.keys().hasOnly(['n', 'r', 'of', 'at']) && d.prog.n is int && d.prog.n >= 0 && d.prog.n <= 1000
+            && d.prog.r is int && d.prog.r >= 0 && d.prog.r <= d.prog.n && d.prog.of is int && d.prog.of >= 0 && d.prog.of <= 1000 && d.prog.at is timestamp))
         && d.test is string && d.test.size() >= 1 && d.test.size() <= 40
         && exists(/databases/$(database)/documents/tests/$(d.test))
         && testDoc(d.test).open == true

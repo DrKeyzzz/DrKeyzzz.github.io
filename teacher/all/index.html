@@ -1178,7 +1178,7 @@ function sample() {
   const T = ['Loved the new level!', 'The piano sound is too quiet on my Chromebook.', 'Can we play Rooftop Runner in class tomorrow?', 'Scale Quest is hard but fun.'];
   T.forEach((t, i) => fbs.push({ id: 'f' + i, game: ['tidal', 'rooftop', 'rooftop', 'scale'][i], name: i === 3 ? 'Guest' : names[i], code: ['PREVW', 'PREV2', 'PREVW', ''][i], class_code: ['PREVW', 'PREV2', 'PREVW', ''][i], guest: i === 3, text: t, dateMs: Date.now() - i * 86400000 * 1.3 }));
   const testList = [{ id: 'T1', class_code: 'PREVW', closes_at: new Date(Date.now() + 2 * 86400000), name: 'Unit 3 scales quiz', game: 'scale', grade: 'acc', tries: 0, open: true }, { id: 'T2', class_code: 'PREVW', opens_at: new Date(Date.now() + 5 * 86400000), name: 'Final scales test', game: 'scale', grade: 'acc', tries: 1, open: false }];
-  const tests = names.filter((_, i) => i !== 5).map((n, i) => ({ id: 'r' + i, game: 'scale', name: n, best: 60 + Math.floor(rnd() * 40), unit: '%', acc: 0, tries: 1 + Math.floor(rnd() * 4), dateMs: Date.now() - Math.floor(rnd() * 5) * 86400000 })); tests.forEach(t => { t.acc = t.best; });
+  const tests = names.filter((_, i) => i !== 5).map((n, i) => ({ id: 'r' + i, game: 'scale', name: n, best: 60 + Math.floor(rnd() * 40), unit: '%', acc: 0, tries: 1 + Math.floor(rnd() * 4), dateMs: Date.now() - Math.floor(rnd() * 5) * 86400000 })); tests.forEach(t => { t.acc = t.best; }); tests.slice(0, 3).forEach((t, i) => { t.st = 'Playing now'; t.dateMs = Date.now() - 30000; t.prog = { n: [14, 31, 6][i], r: [11, 29, 2][i], of: 45, at: Date.now() - [20000, 50000, 260000][i] }; });   // live progress samples (2026-12-14)
   const devs = ['Phone · iPhone · Safari · 390px', 'Computer · Chromebook · Chrome · 1366px', 'Tablet · iPad · Safari · 820px', 'Computer · Windows · Edge · 1536px', 'Phone · Android · Chrome · 412px'];
   const gids = ['tidal', 'rooftop', 'rhythm', 'scale', 'earshot', 'brainwaves', 'genius'];
   const activity = Array.from({ length: 24 }, (_, i) => { const g = rnd() < .3; const dateMs = Date.now() - Math.round(i * 47 * 60000 * (1 + rnd())), page_s = Math.round(60 + rnd() * 1500), answers = Math.round(page_s / (4 + rnd() * 6)), correct = Math.round(answers * (.55 + rnd() * .43)), gid = gids[Math.floor(rnd() * gids.length)];
@@ -1206,7 +1206,8 @@ const COLS = {
     { k: 'x', h: '', t: 'x' },
   ],
   tests: [
-    { k: 'name', h: 'Student', t: 's' }, { k: 'best', h: 'Best score', t: 'n', num: 1, f: r => esc(r.best + r.unit) }, { k: 'grade', h: 'Grade', t: 's', num: 1, f: r => gradeCell(r.grade) },
+    { k: 'name', h: 'Student', t: 's' }, { k: 'now', h: 'This try', t: 'x', f: r => progCell(r) },   // live progress (2026-12-14)
+    { k: 'best', h: 'Best score', t: 'n', num: 1, f: r => esc(r.best + r.unit) }, { k: 'grade', h: 'Grade', t: 's', num: 1, f: r => gradeCell(r.grade) },
     { k: 'acc', h: 'Accuracy', t: 'n', num: 1, f: r => accCell(r.acc) }, { k: 'pts', h: 'Points', t: 'n', num: 1, f: r => r.pts == null ? '<span style="color:var(--muted)">–</span>' : esc(r.pts.toLocaleString()) },   // points of the best try (2026-12-14: they break accuracy ties)
     { k: 'tries', h: 'Tries', t: 'n', num: 1 }, { k: 'log', h: 'Each try', t: 'x', f: r => tryLog(r) }, { k: 'dateMs', h: 'Last try', t: 'n', f: r => esc(fmtDate(r.dateMs)) },
     { k: 'st', h: 'Status', t: 's', f: r => (r.st || (r.best > 0 ? 'Finished' : 'Started')) === 'Playing now' ? '<b style="color:#2fbf71">● Playing now</b>' : (r.st || (r.best > 0 ? 'Finished' : 'Started')) === 'Finished' ? 'Finished' : '<span style="color:var(--muted)">Started, no score yet</span>' },
@@ -1310,7 +1311,7 @@ const DEFAULT_SORT = { grades: { k: 'name', dir: 1 }, progress: { k: 'minutes', 
 function accCell(a) { return a == null ? '<span style="color:var(--muted)">–</span>' : `<span class="${a < 60 ? 'low' : a >= 85 ? 'good' : ''}">${a}%</span>`; }
 function cellText(c, r) {
   if (c.k === 'game') { const g = G[r.game]; return g ? `<span class="dot" style="background:${g.color}"></span>${esc(g.name)}` : esc(r.game); }
-  if (c.t === 'x') return `<button class="x" type="button" data-del="${esc(r.id)}" aria-label="Delete this ${S.view === 'scores' ? 'score' : 'note'}">Delete</button>`;
+  if (c.t === 'x' && !c.f) return `<button class="x" type="button" data-del="${esc(r.id)}" aria-label="Delete this ${S.view === 'scores' ? 'score' : 'note'}">Delete</button>`;
   if (c.f) return c.f(r);
   return esc(r[c.k] ?? '');
 }
@@ -1382,7 +1383,7 @@ function render() {
   if (nt) { showNewTest(); return; }
   if (ts) renderTestsBox();
   const cols = COLS[S.view]; const st = S.sort[S.view] || DEFAULT_SORT[S.view]; const rows = visible();
-  const head = cols.map(c => c.t === 'x' || c.t === 'r' ? '<th></th>' : `<th class="${c.num ? 'num' : ''}${c.pc ? ' pc' : ''}" aria-sort="${st.k === c.k ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-k="${c.k}">${esc(c.h)}<span class="ar" aria-hidden="true">${st.k === c.k ? (st.dir > 0 ? '▲' : '▼') : ''}</span></button></th>`).join('');
+  const head = cols.map(c => c.t === 'x' && c.f ? `<th>${esc(c.h)}</th>` : c.t === 'x' || c.t === 'r' ? '<th></th>' : `<th class="${c.num ? 'num' : ''}${c.pc ? ' pc' : ''}" aria-sort="${st.k === c.k ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-k="${c.k}">${esc(c.h)}<span class="ar" aria-hidden="true">${st.k === c.k ? (st.dir > 0 ? '▲' : '▼') : ''}</span></button></th>`).join('');
   const per = perPage(), pages = Math.max(1, Math.ceil(rows.length / per)); if (S.pg >= pages) S.pg = pages - 1;
   const shown = rows.slice(S.pg * per, S.pg * per + per);
   $('pager').innerHTML = pages > 1 ? `<span>${S.pg * per + 1}–${S.pg * per + shown.length} of ${rows.length}</span><button class="btn ghost sm" type="button" data-pg="-1" ${S.pg ? '' : 'disabled'} aria-label="Previous page">‹</button><button class="btn ghost sm" type="button" data-pg="1" ${S.pg < pages - 1 ? '' : 'disabled'} aria-label="Next page">›</button>` : '';
@@ -1759,10 +1760,22 @@ async function fetchResults() {
   return run(async ({ fs, db }) => (await fs.getDocs(resultsQuery(fs, db, t))).docs.map(d => resultRow(d, t)));
 }
 const CLEF_NAME = { treble: 'Treble', alto: 'Alto', bass: 'Bass', grand: 'Grand staff', mixed: 'Mixed' };
+// Live progress of the try that is running (2026-12-14): answered (of the planned length), right, and amber when nothing came in for 3 minutes
+function progCell(r) {
+  const p = r.prog, st = r.st || (r.best > 0 ? 'Finished' : 'Started');
+  if (st !== 'Playing now') return p ? `<span style="color:var(--muted)">left at ${p.n}${p.of ? ' of ' + p.of : ''}</span>` : '';
+  if (!p) return '<span style="color:var(--muted)">just started</span>';
+  const pct = p.n ? Math.round(100 * p.r / p.n) : 0, age = Math.max(0, Date.now() - p.at), stuck = age > 3 * 60000, w = p.of ? Math.min(100, Math.round(100 * p.n / p.of)) : 0;
+  const ago = age < 60000 ? Math.round(age / 1000) + ' s ago' : Math.round(age / 60000) + ' min ago';
+  return `<span style="white-space:nowrap${stuck ? ';color:#f2b84b' : ''}"><b>${p.n}${p.of ? ' of ' + p.of : ''}</b> answered · ${p.r} right (${pct}%)</span>`
+    + (p.of ? `<span style="display:block;height:5px;border-radius:3px;background:var(--card-border);margin:4px 0 2px;max-width:160px"><span style="display:block;height:100%;width:${w}%;border-radius:3px;background:${stuck ? '#f2b84b' : '#2fbf71'}"></span></span>` : '')
+    + `<span style="display:block;font-size:12px;color:${stuck ? '#f2b84b' : 'var(--muted)'}">${stuck ? '⚠ no answers for ' + Math.round(age / 60000) + ' min' : 'updated ' + ago}</span>`;
+}
+setInterval(() => { if (live && S.view === 'tests' && !document.hidden) render(); }, 30000);   // the ages and amber warnings move on between updates
 const resultsQuery = (fs, db, t) => fs.query(fs.collection(db, 'test_results'), fs.where('test', '==', t.id), fs.where('owner', '==', S.email));
 function resultRow(d, t) {
   const r = d.data();
-  return { id: d.id, game: t.game, name: r.student || 'Student', best: num(r.best), unit: t.grade === 'score' ? '' : '%', acc: r.tries ? num(r.best_acc) : null, pts: r.tries ? num(r.best_score) : null, tries: num(r.tries), log: Array.isArray(r.log) ? r.log : [], clef: CLEF_NAME[r.clef] || '', dateMs: toMs(r.updated_at), st: num(r.best) > 0 ? 'Finished' : (Date.now() - toMs(r.updated_at) < 20 * 60000 ? 'Playing now' : 'Started') };
+  return { id: d.id, game: t.game, name: r.student || 'Student', best: num(r.best), unit: t.grade === 'score' ? '' : '%', acc: r.tries ? num(r.best_acc) : null, pts: r.tries ? num(r.best_score) : null, prog: r.prog && typeof r.prog === 'object' ? { n: num(r.prog.n), r: num(r.prog.r), of: num(r.prog.of), at: toMs(r.prog.at) } : null, tries: num(r.tries), log: Array.isArray(r.log) ? r.log : [], clef: CLEF_NAME[r.clef] || '', dateMs: toMs(r.updated_at), st: num(r.best) > 0 ? 'Finished' : (Date.now() - toMs(r.updated_at) < 20 * 60000 ? 'Playing now' : 'Started') };
 }
 function testSummary(rows) {
   if (S.testId === '__all') return `${rows.length} test${rows.length === 1 ? '' : 's'} in this class. Click a test's name to see its results.`;
