@@ -388,6 +388,7 @@
           <label class="f" for="t-name">Test name<input type="text" id="t-name" maxlength="60" placeholder="Unit 3 scales quiz"></label>
           <label class="f" for="t-grade">Score by<select id="t-grade"><option value="acc">Accuracy (% correct)</option><option value="score">Points</option></select></label>
           <label class="f" for="t-tries">Tries<select id="t-tries"><option value="0">Unlimited (best score counts)</option><option value="1">One and done</option><option value="2">2 tries (best counts)</option><option value="3">3 tries (best counts)</option><option value="5">5 tries (best counts)</option></select></label>
+          <label class="f" for="t-minn" id="t-minn-l" hidden title="Ending with fewer answers counts the missing ones as wrong">Questions (at least)<input type="number" id="t-minn" min="1" max="500" step="1" value="20" inputmode="numeric"></label>
           <label class="f chk" for="t-open"><input type="checkbox" id="t-open" checked> Available to students</label>
           <label class="f" for="t-from">Opens (optional)<input type="datetime-local" id="t-from"></label>
           <label class="f" for="t-to">Closes (optional)<input type="datetime-local" id="t-to"></label>
@@ -653,6 +654,12 @@ function fieldHtml(g, f, i) {
 }
 // Scale Quest test length, same rules as the game: ladder 7 (levels 1-2) or 10; CHAOS 20; else scales x questions per scale
 // (Scale Degrees keeps only the major keys, C if none). 0 = unknown (other games).
+// Games with no fixed test length (not Scale Quest, not The Big Score): the teacher sets how many answers a test needs (2026-12-14, default 20)
+const MIN_GAMES = ['tidal', 'rooftop', 'earshot', 'synapse'];
+const minVal = () => Math.max(1, Math.min(500, Math.round(+$('t-minn').value) || 20));
+const minPatch = (fs, g) => MIN_GAMES.includes(g) ? { min_n: minVal() } : fs ? { min_n: fs.deleteField() } : {};
+function syncMin() { const l = $('t-minn-l'); if (l) l.hidden = !TESTMODE || $('t-grade').value === 'score' || !MIN_GAMES.includes((S.tasks[0] || {}).game); }
+document.addEventListener('change', e => { if (e.target && e.target.id === 't-grade') syncMin(); });
 function testLen(g, c) {
   if (g !== 'scale' || !c) return 0;
   if (+c.ksLevel >= 1) return +c.ksLevel <= 2 ? 7 : 10;
@@ -852,6 +859,7 @@ function renderTasks() {
   </div>`).join('');
   $('tasks').querySelectorAll('.task').forEach(syncSets);
   $('add').hidden = S.tasks.length >= 3;
+  syncMin();
 }
 // Brainwaves: the first brain area picked as a skill is also where Start opens (while the Brain area setting is still "Any area")
 const BW_AREA_ID = { 'Sharp or Flat?': 'synapse', 'Intervals': 'intervals', 'Chord Colors': 'chords', 'Progressions': 'progressions', 'Scales and modes': 'scales', 'Pick a Voice': 'voice', 'Perfect Pitch': 'pitch' };
@@ -972,7 +980,7 @@ async function loadEdit() {
     S.code = t.class_code; $('cls').value = t.class_code; $('cls').disabled = true;
     S.tasks = [{ ...newTask(), game: t.game, settings: setsFrom(t.game, t.settings), open: false }];
     renderTasks(); renderClasses();
-    $('t-name').value = t.name || ''; $('t-grade').value = t.grade || 'acc'; $('t-tries').value = String(t.tries || 0); $('t-open').checked = !!t.open;
+    $('t-name').value = t.name || ''; $('t-grade').value = t.grade || 'acc'; $('t-tries').value = String(t.tries || 0); $('t-minn').value = String(t.min_n || 20); syncMin(); $('t-open').checked = !!t.open;
     $('t-from').value = t.opens_at ? toInput(t.opens_at.toMillis ? t.opens_at.toMillis() : t.opens_at) : ''; $('t-to').value = t.closes_at ? toInput(t.closes_at.toMillis ? t.closes_at.toMillis() : t.closes_at) : '';
     if (got.started) { $('tasks').style.cssText = 'pointer-events:none;opacity:.55'; $('t-grade').disabled = true; $('tasks').setAttribute('aria-disabled', 'true'); msg('Students have already started this test, so the game, its settings and the scoring are locked. You can still change the name, times, tries and availability.', true); }
   } catch (err) { msg(errText(err)); }
@@ -991,7 +999,7 @@ async function saveTest(c) {
     $('save').disabled = true; $('save').textContent = 'Saving…'; msg('');
     try {
       const locked = S.edit.started;
-      await run(({ fs, db }) => fs.updateDoc(fs.doc(db, 'tests', EDIT), { name, tries: +$('t-tries').value, open: $('t-open').checked, ...(locked ? {} : { game: t.game, settings, grade: $('t-grade').value }), opens_at: from ? fs.Timestamp.fromDate(from) : fs.deleteField(), closes_at: to ? fs.Timestamp.fromDate(to) : fs.deleteField() }));
+      await run(({ fs, db }) => fs.updateDoc(fs.doc(db, 'tests', EDIT), { name, tries: +$('t-tries').value, ...minPatch(fs, t.game), open: $('t-open').checked, ...(locked ? {} : { game: t.game, settings, grade: $('t-grade').value }), opens_at: from ? fs.Timestamp.fromDate(from) : fs.deleteField(), closes_at: to ? fs.Timestamp.fromDate(to) : fs.deleteField() }));
       msg(`Saved changes to "${name}".${from && from > new Date() ? ' It opens ' + from.toLocaleString() + '.' : ''}`, true);
       try { parent.postMessage({ type: 'mtg-test-saved', id: EDIT }, location.origin); } catch {}
     } catch (err) { msg(errText(err, true)); }
@@ -1003,7 +1011,7 @@ async function saveTest(c) {
     // Also give to (2026-12-09): the same test is created once per checked class, each with its own results
     const done = [], failed = [];
     for (const cc of [c, ...[...S.also].filter(x => x !== c.code).map(x => S.classes.find(y => y.code === x)).filter(Boolean)]) {
-      try { await run(({ fs, db }) => fs.addDoc(fs.collection(db, 'tests'), { name, game: t.game, class_code: cc.code, owner: S.email, settings, grade: $('t-grade').value, tries: +$('t-tries').value, open: $('t-open').checked, ...(from ? { opens_at: fs.Timestamp.fromDate(from) } : {}), ...(to ? { closes_at: fs.Timestamp.fromDate(to) } : {}), created_at: fs.serverTimestamp() })); done.push(cc.name); }
+      try { await run(({ fs, db }) => fs.addDoc(fs.collection(db, 'tests'), { name, game: t.game, class_code: cc.code, owner: S.email, settings, grade: $('t-grade').value, tries: +$('t-tries').value, ...minPatch(null, t.game), open: $('t-open').checked, ...(from ? { opens_at: fs.Timestamp.fromDate(from) } : {}), ...(to ? { closes_at: fs.Timestamp.fromDate(to) } : {}), created_at: fs.serverTimestamp() })); done.push(cc.name); }
       catch (err) { if (cc === c) throw err; failed.push(cc.name); }
     }
     S.also = new Set(); renderAlso(null);
