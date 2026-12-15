@@ -923,7 +923,7 @@ function mergedList() {
   const twhen = t => t.closes_at ? (tstate(t) === 'open' ? 'Closes ' : 'Closed ') + fmtWhen(t.closes_at) : t.opens_at && tstate(t) === 'scheduled' ? 'Opens ' + fmtWhen(t.opens_at) : tstate(t) === 'open' ? 'Open until you close it' : '';
   const item = x => x.k === 'p'
     ? `<button type="button" class="gi${x.on ? ' on' : ''}" data-mi="p" data-key="${esc(aKey(x.a))}" aria-expanded="${x.on}"><span class="mk p">🎯 Practice</span><span class="gs ${x.st[1]}">${x.st[0]}</span>`
-      + `<span class="mn">${esc(fmtDay(x.a.start))}${x.a.end !== x.a.start ? ' – ' + esc(endText(x.a, fmtDay)) : ''}</span><span class="mw">${x.a.tasks.map(t => esc(taskName(t)) + ', ' + t.goal + (t.unit === 'minutes' ? ' min' : t.unit === 'levels' ? ' levels' : ' answers')).join(' · ')}</span></button>`
+      + `<span class="mn">${x.a.title ? esc(x.a.title) + ' · ' : ''}${esc(fmtDay(x.a.start))}${x.a.end !== x.a.start ? ' – ' + esc(endText(x.a, fmtDay)) : ''}</span><span class="mw">${x.a.tasks.map(t => esc(taskName(t)) + ', ' + t.goal + (t.unit === 'minutes' ? ' min' : t.unit === 'levels' ? ' levels' : ' answers')).join(' · ')}</span></button>`
       + (x.on && !PREVIEW_NOLINK(x.a) ? `<div class="gprev">Try it as a student:${previewBtns(x.a)}</div>` : '')
     : `<button type="button" class="gi${x.on ? ' on' : ''}" data-mi="t" data-key="${esc(x.t.id)}" aria-expanded="${x.on}"><span class="mk t">📝 Test</span><span class="gs ${x.st[1]}">${x.st[0]}</span>`
       + `<span class="mn">${esc(x.t.name || 'Test')}</span><span class="mw">${esc([twhen(x.t), tline(x.t)].filter(Boolean).join(' · '))}</span></button>`;

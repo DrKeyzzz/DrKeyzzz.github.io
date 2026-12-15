@@ -1072,7 +1072,7 @@ async function boot() {
         const tasks = a.tasks.map((t, i) => { const n = off && Array.isArray(note.done) && note.done[i] != null ? note.done[i] : counts[i], u = A.link(t);
           return `<li><span>${esc(A.title(t))}<br><span class="sub">${esc(Math.min(n, 9999))} of ${esc(t.goal)} ${esc(A.unit(t))}</span></span>${u ? `<a class="asg-go" href="${esc(u)}">▶ ${up ? 'Try it' : 'Practice again'}</a>` : ''}</li>`; }).join('');
         const g = up ? '' : `<div class="asg-grade"><b>${A.pts(pct, o)}/${o}</b> <span class="sub">(${pct}%) ${off ? 'from your teacher' : isEnd ? 'not final yet' : 'so far'}</span></div>`;
-        return `<article class="asg ${st[1]}"><header><span class="asg-st">${esc(st[0])}</span><span class="sub">${esc(nice(a.start))}${a.end !== a.start && a.end !== A.OPEN_END ? ' – ' + esc(nice(a.end)) : ''}</span></header><ul>${tasks}</ul>${g}${rd}</article>`;
+        return `<article class="asg ${st[1]}"><header>${a.title ? `<b class="asg-ti">${esc(a.title)}</b>` : ''}<span class="asg-st">${esc(st[0])}</span><span class="sub">${esc(nice(a.start))}${a.end !== a.start && a.end !== A.OPEN_END ? ' – ' + esc(nice(a.end)) : ''}</span></header><ul>${tasks}</ul>${g}${rd}</article>`;
       };
       return box(`<p class="sub">From ${esc(c.name || code)}. ▶ Practice again opens the game with the same settings; it doesn't change a grade that's already final. Minutes are counted on the computer you play on; your teacher's grade adds up all your computers.</p><div class="asgs">${L.slice(0, 40).map(card).join('')}</div>`);
     } catch { return box("<p class=\"sub\">Couldn't load your assignments. Check your internet connection and open this tab again.</p>"); }
