@@ -336,7 +336,7 @@
   }
   @media (max-width: 420px) { .dates { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   /* Create a test, five steps (2026-12-14) */
-  html.testmode #form { background: none; border: 0; padding: 0; }
+  #form { background: none; border: 0; padding: 0; }
   html.testmode #form > h2, html.testmode #c-card { display: none; }
   html.testmode #c-card.empty { display: block; } html.testmode #c-card.empty #classes { display: block; }
   .tstep { background: var(--card); border: 1px solid var(--card-border); border-radius: 18px; padding: 16px 18px; margin-bottom: 14px; }
@@ -368,10 +368,41 @@
   #t-sched { margin-top: 12px; } #t-whentxt { margin: 10px 0 0; }
   #trow { display: block; padding: 0; background: none; border: 0; border-radius: 0; }
   .lockable.locked { pointer-events: none; opacity: .55; }
-  html.testmode .actions { position: sticky; bottom: 0; z-index: 5; background: #0a101a; border: 1px solid var(--card-border); border-radius: 16px; padding: 12px 16px; margin-top: 4px; flex-wrap: nowrap; align-items: center; gap: 14px; }
+  #form .actions { position: sticky; bottom: 0; z-index: 5; background: #0a101a; border: 1px solid var(--card-border); border-radius: 16px; padding: 12px 16px; margin-top: 4px; flex-wrap: nowrap; align-items: center; gap: 14px; }
   .tsum { flex: 1; font-size: 15px; line-height: 1.35; color: var(--text); } .tsum b { color: var(--gold); }
-  html.testmode .actions .btn { white-space: nowrap; }
-  @media (max-width: 600px) { .kinds { grid-template-columns: 1fr; } html.testmode .actions { flex-direction: column; align-items: stretch; } .seg { border-radius: 14px; } .seg button { flex: 1 1 100%; } }
+  #form .actions .btn { white-space: nowrap; }
+  @media (max-width: 600px) { .kinds { grid-template-columns: 1fr; } #form .actions { flex-direction: column; align-items: stretch; } .gtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .seg { border-radius: 14px; } .seg button { flex: 1 1 100%; } }
+  /* Give an assignment, five steps (2026-12-15) */
+  #form > h2 { margin: 0 0 12px; }
+  .asteps input[type="text"] { font: 600 16px var(--f-ui); color: var(--text); background: var(--bg); border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px 8px; width: 100%; }
+  .opt-l { text-transform: none; letter-spacing: 0; font-weight: 600; }
+  .asteps div.f { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .clsname { font: 600 17px var(--f-ui); color: var(--text); text-transform: none; letter-spacing: 0; padding: 10px 0 8px; }
+  #a-alsoslot .also, #alsoslot .also { margin-top: 0; border: 0; padding: 0; } #a-alsoslot .also legend, #alsoslot .also legend { display: none; }
+  .task.main { display: block; padding: 0; background: none; border: 0; border-radius: 0; }
+  .task.main select, .task.main input { height: auto; }
+  .gtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .gt { border: 2px solid var(--card-border); background: var(--bg); color: var(--text); border-radius: 14px; padding: 11px 12px 9px; text-align: left; cursor: pointer; font: inherit; min-width: 0; }
+  .gt b { display: block; font-size: 16px; } .gt span { color: var(--muted); font-size: 13px; }
+  .gt[aria-pressed="true"] { border-color: var(--gold); background: #2a2412; }
+  .gt:focus-visible, .skc:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  .skg { margin: 0 0 10px; } .skg > small { display: block; margin: 0 0 6px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .skcs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .skc { border: 1px solid var(--card-border); background: var(--bg); color: var(--text); border-radius: 999px; padding: 8px 14px 6px; font: 600 15px var(--f-ui); cursor: pointer; }
+  .skc[aria-pressed="true"] { background: var(--gold); color: #10131a; border-color: var(--gold); }
+  .task.main .ts { max-width: 420px; }
+  .task.main .mapf { margin-top: 12px; padding: 12px; border: 1px solid var(--card-border); border-radius: 12px; background: var(--bg); }
+  .task.main .mapf .sf[hidden] { display: none; }
+  .task.main .sets { margin-top: 12px; }
+  .gl0 { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: flex-end; }
+  .gl0 .f { flex: 0 0 140px; }
+  .useg { display: inline-flex; border: 1px solid var(--card-border); border-radius: 999px; overflow: hidden; }
+  .useg button { background: var(--bg); color: var(--text); border: 0; padding: 11px 18px 9px; font: 600 15px var(--f-ui); cursor: pointer; }
+  .useg button[aria-pressed="true"] { background: var(--gold); color: #10131a; }
+  .xhead { grid-column: 1 / -1; font-weight: 700; color: var(--gold); font-size: 14px; letter-spacing: .1em; text-transform: uppercase; }
+  .task.xtask { margin: -4px 0 14px; }
+  .asteps .add { margin: -4px 0 14px; padding: 10px 14px 8px; border: 1px dashed var(--card-border); border-radius: 12px; }
+  @media (max-width: 700px) { .gtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .also { margin-top: 14px; } .alsolist { display: flex; flex-wrap: wrap; gap: 8px 16px; } .alsolist .cc { opacity: .6; font-size: 12px; }   /* Also give to (2026-12-09) */
 </style>
 </head>
@@ -400,25 +431,27 @@
     <form class="card" id="form" novalidate aria-labelledby="a-head">
       <h2 id="a-head">New assignment</h2>
       <p id="ended-note" hidden>Grades saved when this assignment ended will stay as recorded.</p>
-      <fieldset class="asgonly">
-        <legend>When</legend>
-        <div class="opts">
-          <label class="opt"><input type="radio" name="when" value="today" checked><span>Today only</span></label>
-          <label class="opt"><input type="radio" name="when" value="week"><span id="week-label">This week</span></label>
-          <label class="opt"><input type="radio" name="when" value="custom"><span>Pick dates</span></label>
-          <label class="opt"><input type="radio" name="when" value="open"><span>No end date</span></label>
-        </div>
-        <div class="dates" id="dates" hidden>
-          <label class="f" for="d-start">Start<input type="date" id="d-start"></label>
-          <label class="f" for="d-end">End<input type="date" id="d-end"></label>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend class="asgonly">Tasks</legend>
+      <div class="asgonly asteps">   <!-- Give an assignment, five steps (2026-12-15, David approved Claude outputs/teacher-clean-preview.html) -->
+        <section class="tstep"><div class="sh"><span class="num">1</span><h3>Title and class</h3></div>
+          <div class="trow"><label class="f" for="a-title"><span>Title <span class="opt-l">(optional)</span></span><input type="text" id="a-title" maxlength="60" placeholder="Named from its tasks if left blank"></label>
+          <div class="f">Class<div class="clsname" id="a-cls"></div></div></div>
+          <details class="tmore" id="a-alsofold" hidden><summary>Also give it to other classes</summary><div id="a-alsoslot"></div></details>
+        </section>
         <div class="tasks" id="tasks"></div>
-        <button class="add asgonly" type="button" id="add">+ Add a task</button>
-        <p class="hint asgonly">Pick one skill or several (add as many scales as you like). Answers count in any of the chosen skills. Minutes count all time in that game. Each Start button opens the game with the task's Settings, set up for the skill.</p>
-      </fieldset>
+        <button class="add" type="button" id="add">+ Add another game</button>
+        <section class="tstep"><div class="sh"><span class="num">5</span><h3>When</h3></div>
+          <div class="opts" role="radiogroup" aria-label="When">
+            <label class="opt"><input type="radio" name="when" value="today" checked><span>Today only</span></label>
+            <label class="opt"><input type="radio" name="when" value="week"><span id="week-label">This week</span></label>
+            <label class="opt"><input type="radio" name="when" value="custom"><span>Pick dates</span></label>
+            <label class="opt"><input type="radio" name="when" value="open"><span>No end date</span></label>
+          </div>
+          <div class="dates" id="dates" hidden>
+            <label class="f" for="d-start">Start<input type="date" id="d-start"></label>
+            <label class="f" for="d-end">End<input type="date" id="d-end"></label>
+          </div>
+        </section>
+      </div>
       <div class="testonly tsteps" id="tsteps">   <!-- Create a test, five steps (2026-12-14, David approved Claude outputs/test-form-preview.html) -->
         <section class="tstep" id="tstep1"><div class="sh"><span class="num">1</span><h3>Name and class</h3></div>
           <div class="trow"><label class="f" for="t-name">Test name<input type="text" id="t-name" maxlength="60" placeholder="Unit 3 scales quiz"></label><div id="clsslot" class="f"></div></div>
@@ -454,9 +487,9 @@
         </section>
       </div>
       <fieldset class="also" id="alsobox" hidden><legend>Also give to</legend><div class="alsolist" id="alsolist"></div>
-        <p class="hint" id="alsohint">Each class gets its own copy (same tasks and dates), with its own grades.</p></fieldset>
+        <p class="hint" id="alsohint">Each class gets its own copy, with its own grades.</p></fieldset>
       <div class="row actions">
-        <div class="tsum testonly" id="t-sum"></div>
+        <div class="tsum testonly" id="t-sum"></div><div class="tsum asgonly" id="a-sum"></div>
         <button class="btn" type="submit" id="save">Save assignment</button>
         <a class="btn ghost asgonly" href="./all/#grades" id="manage" hidden>Manage assignments</a>
       </div>
@@ -870,6 +903,7 @@ function pickClass() {
   if (!TESTMODE) {
     $('a-head').textContent = (requested || a ? 'Edit assignment' : 'New assignment') + (c ? ` for ${c.name}` : '');
     $('ended-note').hidden = !a?.ended_ms;
+    $('a-cls').textContent = c ? `${c.name} · ${c.code}` : ''; $('a-title').value = (a && a.title) || '';
   }
   if (EDIT && !S.editStarted) { S.editStarted = true; loadEdit(); }
   if (TESTMODE) { if (!S.testInit) { S.testInit = true; S.tasks = [{ ...newTask(), game: 'scale', settings: setsFrom('scale'), open: true }]; } renderTasks(); renderClasses(); renderAlso(null); return; }
@@ -897,15 +931,18 @@ function renderAlso(editing) {
   const others = editing || (TESTMODE && EDIT) ? [] : S.classes.filter(x => x.code !== S.code);   // tests too (David 2026-12-09), not when editing one
   $('alsohint').textContent = TESTMODE ? 'Each class gets its own copy of the test, with its own results.' : 'Each class gets its own copy (same tasks and dates), with its own grades.';
   $('alsobox').hidden = !others.length; const af = $('alsofold'); if (af) af.hidden = !TESTMODE || !others.length;
+  $('a-alsofold').hidden = TESTMODE || !others.length;
   $('alsolist').innerHTML = others.map(x => `<label class="cb"><input type="checkbox" data-also="${esc(x.code)}"${S.also.has(x.code) ? ' checked' : ''}> ${esc(x.name)} <span class="cc">${esc(x.code)}</span></label>`).join('');
 }
-$('alsolist').addEventListener('change', e => { const k = e.target.dataset.also; if (!k) return; if (e.target.checked) S.also.add(k); else S.also.delete(k); });
+$('alsolist').addEventListener('change', e => { const k = e.target.dataset.also; if (!k) return; if (e.target.checked) S.also.add(k); else S.also.delete(k); updAsg(); });
+if (!TESTMODE) $('a-alsoslot').append($('alsobox'));   // assignments: Also give to folds inside step 1
 
 // ---------- the form ----------
 function renderWhen() {
   $('week-label').textContent = `This week (through ${toDate(addDays(6)).toLocaleDateString(undefined, { weekday: 'short' })})`;
   $('dates').hidden = S.when !== 'custom';
   $('d-start').removeAttribute('min'); $('d-end').removeAttribute('min');
+  updAsg();
 }
 const skillOptions = (g, chosen) => `<option value="">${chosen.length ? 'Add another skill…' : 'Any practice'}</option>` + (SKILLS[g] || []).map(([grp, list]) => {
   const l = list.filter(s => !chosen.includes(s)); return l.length ? `<optgroup label="${esc(grp)}">${l.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}</optgroup>` : '';
@@ -913,18 +950,87 @@ const skillOptions = (g, chosen) => `<option value="">${chosen.length ? 'Add ano
 const skillChips = t => skillsOf(t).length ? `<div class="skchips">${skillsOf(t).map((s, j) => `<span class="skchip">${esc(s)}<button type="button" data-k="unskill" data-j="${j}" aria-label="Remove ${esc(s)}">✕</button></span>`).join('')}</div>` : '';
 function renderTasks() {
   if (TESTMODE) return renderTest();
-  $('tasks').innerHTML = S.tasks.map((t, i) => `<div class="task" data-i="${i}" role="group" aria-label="Task ${i + 1}">
-    <label class="f tg">Game<select data-k="game">${GAMES.filter(g => TESTMODE ? TEST_GAMES.includes(g.id) : g.id !== 'synapse' && (g.id !== 'listen' || t.game === 'listen')).map(g => `<option value="${g.id}"${g.id === t.game ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>
-    <div class="f ts"><label class="f" style="gap:5px">Skills<select data-k="skill"${t.game === 'any' ? ' disabled' : ''}>${skillOptions(t.game, skillsOf(t))}</select></label>${skillChips(t)}</div>
-    <label class="f gl">Goal<input type="number" data-k="goal" min="1" max="500" step="1" inputmode="numeric" value="${esc(t.goal)}"></label>
-    <label class="f un">Unit${isMapTask(t) ? `<select data-k="unit" title="Levels cleared on the map, or minutes played"><option value="levels"${t.unit !== 'minutes' ? ' selected' : ''}>levels</option><option value="minutes"${t.unit === 'minutes' ? ' selected' : ''}>minutes</option></select>` : `<select data-k="unit"><option value="answers"${t.unit === 'answers' ? ' selected' : ''}>answers</option><option value="minutes"${t.unit === 'minutes' ? ' selected' : ''}>minutes</option></select>`}</label>
-    <button class="x" type="button" data-k="remove" aria-label="Remove task ${i + 1}"${S.tasks.length < 2 ? ' disabled' : ''}>✕</button>
-    ${setsHtml(t, i)}
-    ${TESTMODE ? '<p class="fh qtot" data-qtot hidden></p>' : ''}
-  </div>`).join('');
+  $('tasks').innerHTML = S.tasks.map((t, i) => i ? xTaskHtml(t, i) : mainTaskHtml(t)).join('');
   $('tasks').querySelectorAll('.task').forEach(syncSets);
   $('add').hidden = S.tasks.length >= 3;
-  syncMin();
+  syncMin(); updAsg();
+}
+// Give an assignment, five steps (2026-12-15, David approved Claude outputs/teacher-clean-preview.html):
+// the first task is steps 2-4 (.task.main), tasks 2 and 3 are compact rows under it (.task.xtask). Both keep data-i, data-k and data-s, so the handlers below work for either.
+const GDESC = { tidal: 'Note reading', rooftop: 'Sight reading', earshot: 'Intervals by ear', scale: 'Scales and keys', rhythm: 'Rhythm', brainwaves: 'Ear training', listen: 'Critical listening', any: 'Minutes in any game' };
+const asgGames = t => GAMES.filter(g => g.id !== 'synapse' && (g.id !== 'listen' || t.game === 'listen'));
+const MAPKEYS = ['map', 'mapFrom', 'mapTo'];
+function skillsHtml(t) {
+  if (t.game === 'any') return '<p class="fh">Any game counts practice in every game. Nothing to pick.</p>';
+  const groups = SKILLS[t.game] || [], n = groups.reduce((a, [, l]) => a + l.length, 0), on = skillsOf(t);
+  if (n > 16) return `<div class="f ts"><label class="f" style="gap:5px">Skills<select data-k="skill">${skillOptions(t.game, on)}</select></label>${skillChips(t)}</div>`;   // long lists (Scale Quest): menu + chips
+  const chip = (v, l, p) => `<button class="skc" type="button" data-sk="${esc(v)}" aria-pressed="${p}">${esc(l)}</button>`;
+  return `<div class="skg"><div class="skcs">${chip('', 'Any practice', !on.length)}</div></div>` + groups.map(([g, l]) => `<div class="skg">${groups.length > 1 ? `<small>${esc(g)}</small>` : ''}<div class="skcs">${l.map(x => chip(x, x, on.includes(x))).join('')}</div></div>`).join('');
+}
+function asgSetsHtml(t, i) {
+  if (!SPECS[t.game]) return '';
+  const fs = fieldsOf(t.game), top = t.game === 'scale' ? fs.filter(f => MAPKEYS.includes(f.key)) : [], rest = fs.filter(f => !top.includes(f));
+  return `<div data-sets>${top.length ? `<div class="sgrid mapf">${top.map(f => fieldHtml(t.game, f, i)).join('')}</div>` : ''}
+    <details class="sets"${t.open ? ' open' : ''}><summary><span class="sl">Game settings</span><span class="ss" data-sum></span><span class="sb" data-badge></span></summary>
+    <div class="sbody"><p class="fh note">Start opens ${esc(GNAME[t.game])} set up like this. <button class="lnk" type="button" data-act="reset">Reset to game defaults</button></p>
+    <div class="sgrid">${rest.map(f => fieldHtml(t.game, f, i)).join('')}</div></div></details></div>`;
+}
+const unitsOf = t => isMapTask(t) ? ['levels', 'minutes'] : ['answers', 'minutes'];
+function mainTaskHtml(t) {
+  const u = isMapTask(t) ? (t.unit === 'minutes' ? 'minutes' : 'levels') : unitOf(t);
+  return `<div class="task main" data-i="0" role="group" aria-label="Task 1">
+    <section class="tstep"><div class="sh"><span class="num">2</span><h3>Game</h3></div>
+      <div class="gtiles" role="group" aria-label="Game">${asgGames(t).map(g => `<button class="gt" type="button" data-gp="${g.id}" aria-pressed="${g.id === t.game}"><b>${esc(g.name)}</b><span>${esc(GDESC[g.id] || '')}</span></button>`).join('')}</div>
+    </section>
+    <section class="tstep"><div class="sh"><span class="num">3</span><h3>What to practice</h3></div>
+      ${skillsHtml(t)}${asgSetsHtml(t, 0)}
+    </section>
+    <section class="tstep"><div class="sh"><span class="num">4</span><h3>Goal</h3></div>
+      <div class="gl0"><label class="f" for="a-goal">How many<input type="number" id="a-goal" data-k="goal" min="1" max="500" step="1" inputmode="numeric" value="${esc(t.goal)}"></label>
+      <div class="useg" role="group" aria-label="Unit">${unitsOf(t).map(x => `<button type="button" data-un="${x}" aria-pressed="${x === u}">${x[0].toUpperCase() + x.slice(1)}</button>`).join('')}</div></div>
+      <div class="big"><b id="a-tot"></b><span id="a-totx"></span></div>
+    </section>
+  </div>`;
+}
+function xTaskHtml(t, i) {
+  return `<div class="task xtask" data-i="${i}" role="group" aria-label="Task ${i + 1}">
+    <div class="xhead">Game ${i + 1}</div>
+    <label class="f tg">Game<select data-k="game">${asgGames(t).map(g => `<option value="${g.id}"${g.id === t.game ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>
+    <div class="f ts"><label class="f" style="gap:5px">Skills<select data-k="skill"${t.game === 'any' ? ' disabled' : ''}>${skillOptions(t.game, skillsOf(t))}</select></label>${skillChips(t)}</div>
+    <label class="f gl">Goal<input type="number" data-k="goal" min="1" max="500" step="1" inputmode="numeric" value="${esc(t.goal)}"></label>
+    <label class="f un">Unit<select data-k="unit">${unitsOf(t).map(x => `<option value="${x}"${x === (isMapTask(t) ? (t.unit === 'minutes' ? 'minutes' : 'levels') : unitOf(t)) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+    <button class="x" type="button" data-k="remove" aria-label="Remove task ${i + 1}">✕</button>
+    ${setsHtml(t, i)}
+  </div>`;
+}
+const UWORD = { answers: 'answers', minutes: 'min', levels: 'levels' };
+const taskLine = t => {
+  const sk = skillsOf(t), u = isMapTask(t) ? (t.unit === 'minutes' ? 'minutes' : 'levels') : unitOf(t);
+  const what = isMapTask(t) ? (() => { const r = mapRange(t.settings); return `Map World ${MAP_NUM[r.w]}, levels ${r.a} to ${r.b}`; })() : sk.length ? sk.join(', ') : '';
+  return `${esc(GNAME[t.game])}${what ? ': ' + esc(what) : ''}, <b>${esc(t.goal)} ${UWORD[u]}</b>`;
+};
+// the summary bar beside Save and the big total in step 4
+function updAsg() {
+  if (TESTMODE || !$('a-sum')) return;
+  const t = S.tasks[0], c = cls(); if (!t) return;
+  if ($('a-tot')) {
+    const u = isMapTask(t) ? (t.unit === 'minutes' ? 'minutes' : 'levels') : unitOf(t);
+    $('a-tot').textContent = t.goal;
+    $('a-totx').textContent = u === 'minutes' ? `minutes of practice in ${t.game === 'any' ? 'any game' : GNAME[t.game]}`
+      : u === 'levels' ? `levels cleared (1 star or more) in World ${MAP_NUM[mapRange(t.settings).w]}` : `answers in ${GNAME[t.game]}${skillsOf(t).length ? ' (the chosen skills)' : ''}`;
+  }
+  const wl = S.when === 'today' ? 'today only' : S.when === 'week' ? `through ${toDate(addDays(6)).toLocaleDateString(undefined, { weekday: 'short' })}` : S.when === 'open' ? 'no end date'
+    : DATE_RE.test($('d-start').value) && DATE_RE.test($('d-end').value) ? `${niceDay($('d-start').value)} to ${niceDay($('d-end').value)}` : 'pick dates';
+  const ti = $('a-title').value.trim();
+  $('a-sum').innerHTML = [ti ? `<b>${esc(ti)}</b>` : '<span class="muted">No title (named from its tasks)</span>', ...S.tasks.map(taskLine),
+    c ? esc(c.name) + (S.also.size ? ` + ${S.also.size} more` : '') : '', wl].filter(Boolean).join(' · ');
+}
+function pickGame(t, g) { t.game = g; t.skills = []; t.settings = setsFrom(g); t.open = false; if (t.unit === 'levels') { t.unit = 'answers'; t.goal = DEFAULT_GOAL.answers; } renderTasks(); }
+function setUnit(t, v) {
+  // switching units swaps a default goal for the other default (20 answers <-> 10 minutes)
+  if (isMapTask(t)) t.goal = v === 'levels' ? mapRange(t.settings).count || 1 : 20;   // map: levels in the range, or 20 minutes
+  else if (+t.goal === DEFAULT_GOAL[t.unit]) t.goal = DEFAULT_GOAL[v];
+  t.unit = v; renderTasks();
 }
 // ---------- Create a test: five steps (2026-12-14, David approved Claude outputs/test-form-preview.html) ----------
 // Steps 2-4 are the .task row #trow (its [data-sets] box holds every setting, so the settings code above works unchanged).
@@ -1007,19 +1113,23 @@ function bwArea(t) { if (t.game === 'brainwaves' && t.settings && !t.settings.ar
 $('form').addEventListener('change', e => {
   const row = e.target.closest('.task'), k = e.target.dataset.k; if (!row || !k) return;
   const t = S.tasks[+row.dataset.i];
-  if (k === 'game') { t.game = e.target.value; t.skills = []; t.settings = setsFrom(t.game); t.open = false; renderTasks(); }
+  if (k === 'game') pickGame(t, e.target.value);
   else if (k === 'skill') { if (e.target.value && skillsOf(t).length < 12) t.skills = [...skillsOf(t), e.target.value]; bwArea(t); ksAuto(t); renderTasks(); const sel = $('tasks').querySelectorAll('.task')[+row.dataset.i].querySelector('select[data-k="skill"]'); if (sel) sel.focus(); }
   else if (k === 'goal') t.goal = e.target.value;
-  else if (k === 'unit') {
-    // switching units swaps a default goal for the other default (20 answers <-> 10 minutes)
-    if (isMapTask(t)) t.goal = e.target.value === 'levels' ? mapRange(t.settings).count || 1 : 20;   // map: levels in the range, or 20 minutes
-    else if (+t.goal === DEFAULT_GOAL[t.unit]) t.goal = DEFAULT_GOAL[e.target.value];
-    t.unit = e.target.value; renderTasks();
-  }
+  else if (k === 'unit') setUnit(t, e.target.value);
   msg('');
 });
 $('form').addEventListener('input', e => { const row = e.target.closest('.task'); if (row && e.target.dataset.k === 'goal') S.tasks[+row.dataset.i].goal = e.target.value; });
 $('form').addEventListener('click', e => {
+  const tb = e.target.closest('[data-gp], [data-sk], [data-un]');
+  if (tb && tb.closest('.task')) {
+    const t = S.tasks[+tb.closest('.task').dataset.i]; msg('');
+    if (tb.dataset.gp) { if (tb.dataset.gp !== t.game) pickGame(t, tb.dataset.gp); }
+    else if (tb.dataset.un) { if (tb.dataset.un !== (isMapTask(t) ? (t.unit === 'minutes' ? 'minutes' : 'levels') : unitOf(t))) setUnit(t, tb.dataset.un); }
+    else { const v = tb.dataset.sk, on = skillsOf(t); t.skills = !v ? [] : on.includes(v) ? on.filter(x => x !== v) : on.length < 12 ? [...on, v] : on; bwArea(t); ksAuto(t); renderTasks(); }
+    const again = $('tasks').querySelector(tb.dataset.gp ? `[data-gp="${tb.dataset.gp}"]` : tb.dataset.un ? `[data-un="${tb.dataset.un}"]` : `[data-sk="${CSS.escape(tb.dataset.sk)}"]`); if (again) again.focus();
+    return;
+  }
   const u = e.target.closest('[data-k="unskill"]');
   if (u) { const row = u.closest('.task'), t = S.tasks[+row.dataset.i]; t.skills = skillsOf(t).filter((_, j) => j !== +u.dataset.j); renderTasks(); const sel = $('tasks').querySelectorAll('.task')[+row.dataset.i].querySelector('select[data-k="skill"]'); if (sel) sel.focus(); return; }
   const b = e.target.closest('[data-k="remove"]'); if (!b) return;
@@ -1048,7 +1158,8 @@ $('form').addEventListener('click', e => {
   }
   syncSets(row); msg('');
 });
-$('form').addEventListener('toggle', e => { if (e.target.matches('[data-sets]')) S.tasks[+e.target.closest('.task').dataset.i].open = e.target.open; }, true);
+$('form').addEventListener('toggle', e => { if (e.target.matches('details.sets') && e.target.closest('.task')) S.tasks[+e.target.closest('.task').dataset.i].open = e.target.open; }, true);
+$('form').addEventListener('input', () => updAsg()); $('form').addEventListener('change', () => updAsg());
 $('add').addEventListener('click', () => {
   if (S.tasks.length >= 3) return;
   S.tasks.push(newTask()); renderTasks();
@@ -1101,7 +1212,8 @@ function build() {
     tasks.push({ game: t.game, skill: sk[0] || '', ...(sk.length > 1 ? { skills: sk } : {}), goal, unit: isMapTask(t) ? (t.unit === 'minutes' ? 'minutes' : 'levels') : unitOf(t) === 'levels' ? 'answers' : unitOf(t), ...(Object.keys(settings).length ? { settings } : {}) });
   }
   if (!tasks.length) return { err: 'Add at least one task.' };
-  return { a: { start, end, tasks } };
+  const title = $('a-title').value.trim().replace(/\s+/g, ' ').slice(0, 60);   // optional (2026-12-15)
+  return { a: { start, end, tasks, ...(title ? { title } : {}) } };
 }
 const toInput = ms => { const d = new Date(ms), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 async function loadEdit() {
@@ -1187,6 +1299,7 @@ async function saveTo(c, b, original, id, now) {
       }
       const today = dayKey(), liveKeys = new Set(liveAssigns(fresh, today, assignKey).map(assignKey));
       const next = { ...selected, ...b.a, id, set_ms: now, q: 1 };   // q: 1 = queued; it no longer replaces the running one
+      if (!b.a.title) delete next.title;   // title cleared while editing
       const seen = new Set();
       const keep = [next, current, ...history].filter((a, i) => a && Array.isArray(a.tasks)
         && !(i && matches(a)) && !seen.has(assignKey(a)) && seen.add(assignKey(a)))
@@ -1214,10 +1327,11 @@ $('form').addEventListener('submit', async e => {
   if (b.err) {
     msg(b.err);
     if (b.focus) $(b.focus).focus();
-    else if (b.set) { const row = $('tasks').querySelectorAll('.task')[b.row], box = row.querySelector('[data-sets]'); S.tasks[b.row].open = box.open = true; const c = row.querySelector(`[data-s="${b.set}"]`); if (c) c.focus(); }
+    else if (b.set) { const row = $('tasks').querySelectorAll('.task')[b.row]; S.tasks[b.row].open = true; const c = row.querySelector(`[data-s="${b.set}"]`); if (c) { const d = c.closest('details'); if (d) d.open = true; c.focus(); } }
     else if (b.row != null) $('tasks').querySelectorAll('input[data-k="goal"]')[b.row].focus();
     return;
   }
+  if (PREVIEW) { console.log('preview: would save', JSON.stringify({ ...b.a, also: [...S.also] })); msg('Preview: nothing saved (see the console).', true); return; }
   $('save').disabled = true; $('save').textContent = 'Saving…'; msg('');
   const original = S.originalAssignment;
   const id = original?.id || crypto.randomUUID();
