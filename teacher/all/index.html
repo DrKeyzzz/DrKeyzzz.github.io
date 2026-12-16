@@ -716,7 +716,7 @@ const GAMES = [
   { id: 'rooftop', name: 'Rooftop Runner', color: '#ff4fa3', prog: 'rooftop_progress', scores: 'sight_scores',   attempts: 'answers', url: '../../../rooftop-runner/' },
   { id: 'rhythm',  name: 'The Big Score',  color: '#f5c542', prog: 'progress',         scores: 'rhythm_scores',  attempts: 'slots',   url: '../../../rhythm-trainer/' },
   { id: 'scale',   name: 'Scale Quest',    color: '#3ee8f0', prog: 'scale_progress',   scores: 'scale_scores',   attempts: 'questions', url: '../../../scale-quest/' },
-  { id: 'earshot', name: 'Earshot Saloon', color: '#ff9a4a', prog: null,               scores: 'earshot_scores', attempts: null,      url: '../../../earshot-saloon/' },
+  { id: 'earshot', name: 'Earshot Saloon', color: '#ff9a4a', prog: null,               scores: 'earshot_scores', attempts: 'answers', url: '../../../earshot-saloon/' },
   { id: 'brainwaves', name: 'Brainwaves', color: '#7c8cff', prog: 'brainwaves_progress', attempts: 'answers', scores: ['synapse_scores', 'intervals_scores', 'chords_scores', 'progressions_scores', 'scales_scores', 'pitch_scores'], url: '../../../brainwaves/' },
   { id: 'listen', name: 'Critical Listening Lab', color: '#ff5fd2', prog: 'listening_progress', scores: 'listening_scores', attempts: 'rounds', url: '../../../critical-listening-lab/' },
 ];
@@ -847,6 +847,20 @@ function previewLink(t) {
 }
 const previewBtns = (a, cls = '') => (a.tasks || []).map(t => [t, previewLink(t)]).filter(x => x[1]).map(([t, u]) =>
   `<a${cls ? ` class="${cls}"` : ''} href="${esc(u)}" target="_blank" rel="noopener" title="Opens ${esc(taskName(t))} with this assignment's settings, the way students will see it">▶ ${a.tasks.length > 1 || !cls ? esc(taskName(t)) : 'Preview'}</a>`).join('');
+// Earshot Saloon keeps no daily practice records (no earshot_progress), so its assignment tasks were never counted (Mr W., 2026-12-15:
+// every student 0/15). It does send a visit record to activity/ (answers + correct per visit, sid, the student's class code, time),
+// which the teacher may read for their own classes (rules: ownsClass), so its grades come from there: one record per student per day.
+// Visits are kept 30 days. Uses the activity index class_code + at desc.
+const ACT_PROG = { earshot: 1 };
+async function actProgress(fs, db, code, gid, from, through) {
+  const a = new Date(from + 'T00:00:00'), b = new Date(through + 'T00:00:00'); b.setDate(b.getDate() + 1);
+  const snap = await fs.getDocs(fs.query(fs.collection(db, 'activity'), fs.where('class_code', '==', code), fs.where('at', '>=', fs.Timestamp.fromDate(a)), fs.where('at', '<', fs.Timestamp.fromDate(b)), fs.orderBy('at', 'desc')));
+  const by = {};
+  snap.forEach(x => { const d = x.data(); if (d.game !== gid || !d.sid || !num(d.answers)) return;
+    const ms = toMs(d.at), day = ymd(new Date(ms)), k = d.sid + '|' + day, r = by[k] = by[k] || { sid: d.sid, student: String(d.name || 'Student').replace(/\.$/, ''), date: day, answers: 0, correct: 0, minutes: 0, last_at: 0 };
+    r.answers += num(d.answers); r.correct += num(d.correct); r.minutes += num(d.play_s) / 60; r.last_at = Math.max(r.last_at, toMs(d.seen) || ms); });
+  return Object.values(by).map(d => ({ ...normProgress(gid, d), sid: d.sid }));
+}
 function taskCount(t, recs) {   // recs: one student's practice records in the date range
   const mine = recs.filter(r => t.game === 'any' || r.game === t.game);
   if (t.unit === 'minutes') {
@@ -1057,13 +1071,14 @@ async function loadGrades(c, assignment, through = assignment?.end, noBase = fal
   }
   if (through > ymd(new Date())) through = ymd(new Date());   // never read days that have not happened (No end date = 9999)
   if (through < assignment.start) return [];
-  const games = [...new Set(assignment.tasks.flatMap(t => t.game === 'any' ? GAMES.slice(1).filter(g => g.prog).map(g => g.id) : [t.game]))].filter(id => G[id] && G[id].prog);
+  const games = [...new Set(assignment.tasks.flatMap(t => t.game === 'any' ? GAMES.slice(1).filter(g => g.prog || ACT_PROG[g.id]).map(g => g.id) : [t.game]))].filter(id => G[id] && (G[id].prog || ACT_PROG[id]));
   const ds = dayList(assignment.start, through);
   let recs = [];
   if (PREVIEW) { SAMPLE = SAMPLE || sample(); recs = SAMPLE.prog.filter(r => games.includes(r.game)).map(r => r.game === 'scale' ? { ...r, raw: { by_key: { F: [Math.round(r.correct / 3), Math.round(r.attempts / 3)], Bb: [Math.round(r.correct / 4), Math.round(r.attempts / 4)], C: [5, 6] } } } : r); }
   else recs = (await run(async ({ fs, db }) => {
     const out = [], owner = (c && c.ownerEmail) || S.email;
-    for (const gid of games) for (let i = 0; i < ds.length; i += 30) {
+    for (const gid of games.filter(id => ACT_PROG[id])) out.push(...await actProgress(fs, db, c.code, gid, assignment.start, through));
+    for (const gid of games.filter(id => G[id].prog)) for (let i = 0; i < ds.length; i += 30) {
       (await fs.getDocs(fs.query(fs.collection(db, G[gid].prog), fs.where('owner', '==', owner), fs.where('class_code', '==', c.code), fs.where('date', 'in', ds.slice(i, i + 30))))).forEach(x => out.push({ ...normProgress(gid, x.data()), sid: x.data().sid || x.data().student }));
     }
     return out;
@@ -1421,7 +1436,7 @@ function render() {
   if (ad && !tpg) { const a = S.adm || 'acc'; $('adminacc').hidden = a !== 'acc'; $('adminsum').hidden = a !== 'sum'; $('data').hidden = $('csv').hidden = a !== 'use'; $('rng').closest('label').hidden = a === 'acc'; }
   const label = { activity: $('actby').value === 'player' ? (rows.length === 1 ? 'player' : 'players') : $('actby').value === 'teacher' ? (rows.length === 1 ? 'teacher row' : 'teacher rows') : rows.length === 1 ? 'game visit' : 'game visits', progress: S.allRec ? 'practice records' : rows.length === 1 ? 'student practiced' : 'students practiced', scores: 'scores', feedback: 'notes', tests: 'students with a result', admin: 'teacher and game rows' }[S.view];
   $('count').textContent = S.loading && !rows.length ? '' : S.view === 'tests' ? testSummary(rows) : S.view === 'grades' ? `${rows.length} student${rows.length === 1 ? '' : 's'} practiced for this assignment` : rows.length + ' ' + label + (S.game === 'all' ? ' across all games' : ' in ' + g.name);
-  $('note').textContent = S.view === 'grades' ? 'Grade = how much of each task is done (each capped at 100%), averaged. Points = that grade out of the assignment\'s "Grade out of" (10 unless you change it), rounded down, for your grade book. It counts all practice in that game during the dates, the same number students see on their home page. Students who have not practiced yet do not appear. Earshot Saloon tasks cannot be counted yet. Click any assignment to open or close its grades. Past assignments are kept from now on (the list starts with the assignment each class had when this was added).'
+  $('note').textContent = S.view === 'grades' ? 'Grade = how much of each task is done (each capped at 100%), averaged. Points = that grade out of the assignment\'s "Grade out of" (10 unless you change it), rounded down, for your grade book. It counts all practice in that game during the dates, the same number students see on their home page. Students who have not practiced yet do not appear. Earshot Saloon counts the answers from its visit records (kept 30 days). Click any assignment to open or close its grades. Past assignments are kept from now on (the list starts with the assignment each class had when this was added).'
     : S.view === 'progress' && S.game === 'earshot'
     ? G[S.game].name + ' does not keep daily practice records yet. Open Scores to see its results.'
     : S.view === 'progress' ? (S.allRec ? 'One row per student per game per day. Accuracy is correct answers out of all answers.' : 'One row per student for the time range, all their games added up. Practiced = the keys, levels and skills they worked on most. Click a student for every game and day.')
