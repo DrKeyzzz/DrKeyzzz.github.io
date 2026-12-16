@@ -456,7 +456,7 @@ service cloud.firestore {
         && d.mode in ['arcade', 'sprint']
         && d.diff in ['easy', 'medium', 'hard', 'expert', 'custom']
         && d.clef in ['treble', 'bass', 'alto', 'grand']
-        && d.answer in ['names', 'any', 'exact', 'intervals']
+        && d.answer in ['names', 'any', 'exact', 'intervals', 'chords']
         && d.names in ['letters', 'solfege']
         && d.created_at == request.time;
     }

@@ -20,7 +20,7 @@
   var FOCUS = {
     scale: function (l) { return /(major|minor|Dorian|Phrygian|Lydian|Mixolydian|Aeolian|Locrian)$/.test(l) || /^(Tonic|Supertonic|Mediant|Subdominant|Dominant|Submediant|Leading Tone)$/.test(l); },
     rhythm: function (l) { return /^(Quarters & eighths|Sixteenths|Dotted rhythms|Rests|Syncopation|Compound beat|Triplets|Hemiola & duplets)$/.test(l) || / (level|time)$/.test(l); },
-    tidal: function (l) { return /^(Treble|Bass|Alto) clef notes$|^Ledger lines$|^Intervals$|^[A-G][♯♭]?\d|^([MmPAd][2-8]|2nd|3rd|[4-7]th|Octave)$/.test(l); },
+    tidal: function (l) { return /^(Treble|Bass|Alto) clef notes$|^Ledger lines$|^Intervals$|^Chords$|^Triads$|^Seventh chords$| in [A-G][♯♭]?$|^[A-G][♯♭]?\d|^([MmPAd][2-8]|2nd|3rd|[4-7]th|Octave)$/.test(l); },
     earshot: function (l) { return /^(Minor|Major|Perfect|Augmented|Diminished) (unison|2nd|3rd|4th|5th|6th|7th|octave)$|^Tritone$|^Octave$/.test(l); },
     brainwaves: function (l) { var a = l.split(' · ')[0]; return Object.keys(BW_AREAS).some(function (k) { return BW_AREAS[k] === a; }); },
     rooftop: function (l) { return /^(Sixteenth triplets|Syncopation|Eighth notes|Quarter notes|Dotted quarters|Half notes|Dotted halves|Whole notes|Sixteenth notes|Dotted eighths|Triplets)$/.test(l); },
