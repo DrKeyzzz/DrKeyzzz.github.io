@@ -1116,12 +1116,19 @@ const fmtN = n => Number(n || 0).toLocaleString();
 const finOf = r => r.best > 0 || (Array.isArray(r.log) && r.log.some(x => x.v >= 0));
 const DASH = '<span style="color:var(--muted)">–</span>';
 const ST_TEXT = { 'Playing now': '<b style="color:#2fbf71">● Playing now</b>', Finished: 'Finished', Started: '<span style="color:var(--muted)">Never finished</span>' };
+// Left early with no finished try (2026-12-16 audit: a closed tab may not get its last save out): show what the live progress saved,
+// missing answers counted wrong like the min_n rule, marked 'left early' so the teacher can decide. Nothing is written.
+function leftCell(r, t) {
+  const p = r.prog; if (!p || !p.n || r.st === 'Playing now') return DASH;
+  const a = Math.round(100 * p.r / Math.max(p.n, p.of || 0));
+  return `<span title="Left before finishing: ${p.r} right of ${p.n} answered${p.of > p.n ? ', the other ' + (p.of - p.n) + ' counted wrong' : ''}. Not saved as a score.">${esc(gradeOf(a, t))} · ${a}% <i style="color:var(--muted)">left early</i></span>`;
+}
 function testCols(t, rows) {
   const pts = t && t.grade === 'score', cols = [{ k: 'name', h: 'Student', t: 's' }];
   if (t && t.settings && t.settings.clef === 'pick') cols.push({ k: 'clef', h: 'Clef', t: 's' });
   if (rows.some(r => r.st === 'Playing now')) cols.push({ k: 'now', h: 'This try', t: 'x', f: r => progCell(r) });
   if (pts) cols.push({ k: 'best', h: 'Best score', t: 'n', num: 1, f: r => finOf(r) ? esc(r.best.toLocaleString()) : DASH });
-  cols.push({ k: 'acc', h: 'Grade', t: 'n', num: 1, f: r => finOf(r) ? `<b>${esc(r.grade)}</b> · ${accCell(r.acc)}` : DASH },
+  cols.push({ k: 'acc', h: 'Grade', t: 'n', num: 1, f: r => finOf(r) ? `<b>${esc(r.grade)}</b> · ${accCell(r.acc)}` : leftCell(r, t) },
     { k: 'pts', h: 'Points', t: 'n', num: 1, f: r => finOf(r) && r.pts != null ? esc(r.pts.toLocaleString()) : DASH },
     { k: 'tries', h: 'Tries', t: 'n', num: 1 }, { k: 'log', h: 'Each try', t: 'x', f: r => tryLog(r) },
     { k: 'st', h: 'Status', t: 's', f: r => ST_TEXT[r.st || (finOf(r) ? 'Finished' : 'Started')] || esc(r.st) });
@@ -1762,7 +1769,8 @@ const TEST_MODES = { __all: 'All tests: overview', __book: 'All tests: grade boo
 async function fetchClassResults() {
   if (PREVIEW) return SAMPLE.tests.map((r, i) => ({ ...r, test: S.tests[i % S.tests.length].id, sid: r.name }));
   return run(async ({ fs, db }) => (await fs.getDocs(fs.query(fs.collection(db, 'test_results'), fs.where('owner', '==', S.email), fs.where('class_code', '==', S.code)))).docs
-    .map(d => { const r = d.data(); return { test: r.test, sid: r.sid, name: r.student || 'Student', best: num(r.best), acc: r.tries ? num(r.best_acc) : null, tries: num(r.tries), dateMs: toMs(r.updated_at) }; }));
+    .map(d => { const r = d.data(); return { test: r.test, sid: r.sid, name: r.student || 'Student', best: num(r.best), acc: r.tries ? num(r.best_acc) : null, tries: num(r.tries), dateMs: toMs(r.updated_at),
+      fin: num(r.best) > 0 || (Array.isArray(r.log) && r.log.some(x => x && x.v >= 0)) }; }));   // fin (2026-12-16 audit): a finished 0% try is a score, not 'no score'
 }
 function testOverview(res) {
   COLS.tests = [
@@ -1773,7 +1781,7 @@ function testOverview(res) {
   ];
   DEFAULT_SORT.tests = { k: 'dateMs', dir: -1 };
   return S.tests.map(t => {
-    const rs = res.filter(r => r.test === t.id), fin = rs.filter(r => r.best > 0 && r.acc != null);
+    const rs = res.filter(r => r.test === t.id), fin = rs.filter(r => r.fin && r.acc != null);
     const acc = fin.length ? Math.round(fin.reduce((a, r) => a + r.acc, 0) / fin.length) : null;
     return { id: t.id, name: t.name, game: t.game, state: STATE_TEXT[tstate(t)], dateMs: toMs(t.created_at), closes: t.closes_at ? fmtWhen(t.closes_at) : '',
       finished: fin.length, started: rs.length, acc, grade: gradeOf(acc, t) };
@@ -1788,8 +1796,8 @@ function testBook(res) {
   res.forEach(r => {
     const i = tests.findIndex(t => t.id === r.test); if (i < 0) return;
     const s = by[r.sid] || (by[r.sid] = { name: r.name, game: 'all', accs: [] });
-    s['t' + i] = r.best > 0 ? gradeOf(r.acc, tests[i]) : 'no score';
-    if (r.best > 0 && r.acc != null) s.accs.push(r.acc);
+    s['t' + i] = r.fin ? gradeOf(r.acc, tests[i]) : 'no score';
+    if (r.fin && r.acc != null) s.accs.push(r.acc);
   });
   return Object.values(by).map(s => ({ ...s, acc: s.accs.length ? Math.round(s.accs.reduce((a, b) => a + b, 0) / s.accs.length) : null }));
 }
