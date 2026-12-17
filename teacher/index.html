@@ -1086,6 +1086,19 @@ function renderWhen() {
 const skillOptions = (g, chosen) => `<option value="">${chosen.length ? 'Add another skill…' : 'Any practice'}</option>` + (SKILLS[g] || []).map(([grp, list]) => {
   const l = list.filter(s => !chosen.includes(s)); return l.length ? `<optgroup label="${esc(grp)}">${l.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}</optgroup>` : '';
 }).join('');
+// Skills as a checkbox dropdown (2026-12-17, David: "i have to click the interval and then go back and click the next one"):
+// tick as many as you like (up to 12); the list stays open; long lists (Scale Quest) fold each group.
+function skillDrop(t) {
+  const groups = SKILLS[t.game] || [], on = skillsOf(t), n = groups.reduce((a, [, l]) => a + l.length, 0), fold = n > 40, full = on.length >= 12;
+  const sum = !on.length ? 'Any practice' : on.length <= 3 ? on.join(', ') : `${on.slice(0, 2).join(', ')} + ${on.length - 2} more`;
+  const box = x => `<label class="cb"><input type="checkbox" data-k="skchk" value="${esc(x)}"${on.includes(x) ? ' checked' : full ? ' disabled' : ''}><span>${esc(x)}</span></label>`;
+  const gh = groups.map(([g, l], gi) => { const c = l.filter(x => on.includes(x)).length;
+    return fold ? `<details class="grp" data-skg="${gi}"><summary>${esc(g)} <span class="gc">${c}/${l.length}</span></summary><div class="cbs">${l.map(box).join('')}</div></details>`
+      : `<div class="grp">${groups.length > 1 ? `<div class="gh"><span>${esc(g)} <span class="gc">${c}/${l.length}</span></span></div>` : ''}<div class="cbs">${l.map(box).join('')}</div></div>`; }).join('');
+  return `<div class="ts cdw skd"><span class="cdl">Skills</span><details class="cdrop" data-skd><summary title="${esc(on.join(', '))}">${esc(sum)}</summary>
+    <div class="cdpanel"><div class="pre"><button class="chip" type="button" data-k="skany"${on.length ? '' : ' aria-pressed="true"'}>Any practice</button></div>${full ? '<p class="fh">12 skills is the most.</p>' : ''}${gh}
+    <div class="cdend"><button class="btn sm" type="button" data-cdclose>Done</button></div></div></details></div>`;
+}
 const skillChips = t => skillsOf(t).length ? `<div class="skchips">${skillsOf(t).map((s, j) => `<span class="skchip">${esc(s)}<button type="button" data-k="unskill" data-j="${j}" aria-label="Remove ${esc(s)}">✕</button></span>`).join('')}</div>` : '';
 function renderTasks() {
   if (TESTMODE) return renderTest();
@@ -1102,7 +1115,7 @@ const MAPKEYS = ['map', 'mapFrom', 'mapTo'];
 function skillsHtml(t) {
   if (t.game === 'any') return '<p class="fh">Any game counts practice in every game. Nothing to pick.</p>';
   const groups = SKILLS[t.game] || [], n = groups.reduce((a, [, l]) => a + l.length, 0), on = skillsOf(t);
-  if (n > 16) return `<div class="f ts"><label class="f" style="gap:5px">Skills<select data-k="skill">${skillOptions(t.game, on)}</select></label>${skillChips(t)}</div>`;   // long lists (Scale Quest): menu + chips
+  if (n > 16) return skillDrop(t);   // long lists (Earshot, Scale Quest): checkbox dropdown
   const chip = (v, l, p) => `<button class="skc" type="button" data-sk="${esc(v)}" aria-pressed="${p}">${esc(l)}</button>`;
   return `<div class="skg"><div class="skcs">${chip('', 'Any practice', !on.length)}</div></div>` + groups.map(([g, l]) => `<div class="skg">${groups.length > 1 ? `<small>${esc(g)}</small>` : ''}<div class="skcs">${l.map(x => chip(x, x, on.includes(x))).join('')}</div></div>`).join('');
 }
@@ -1135,7 +1148,7 @@ function xTaskHtml(t, i) {
   return `<div class="task xtask" data-i="${i}" role="group" aria-label="Task ${i + 1}">
     <div class="xhead">Game ${i + 1}</div>
     <label class="f tg">Game<select data-k="game">${asgGames(t).map(g => `<option value="${g.id}"${g.id === t.game ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>
-    <div class="f ts"><label class="f" style="gap:5px">Skills<select data-k="skill"${t.game === 'any' ? ' disabled' : ''}>${skillOptions(t.game, skillsOf(t))}</select></label>${skillChips(t)}</div>
+    ${t.game === 'any' ? `<div class="f ts"><span class="cdl">Skills</span><p class="fh">Any practice</p></div>` : skillDrop(t)}
     <label class="f gl">Goal<input type="number" data-k="goal" min="1" max="500" step="1" inputmode="numeric" value="${esc(t.goal)}"></label>
     <label class="f un">Unit<select data-k="unit">${unitsOf(t).map(x => `<option value="${x}"${x === (isMapTask(t) ? (t.unit === 'minutes' ? 'minutes' : 'levels') : unitOf(t)) ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
     <button class="x" type="button" data-k="remove" aria-label="Remove task ${i + 1}">✕</button>
@@ -1260,6 +1273,20 @@ $('form').addEventListener('change', e => {
   else if (k === 'unit') setUnit(t, e.target.value);
   msg('');
 });
+function skillSet(row, t, list) {
+  const i = +row.dataset.i, d = row.querySelector('[data-skd]'), pn = d && d.querySelector('.cdpanel'), top = pn ? pn.scrollTop : 0;
+  const og = d ? [...d.querySelectorAll('details.grp[open]')].map(x => x.dataset.skg) : [];
+  t.skills = list; bwArea(t); ksAuto(t); renderTasks();
+  const d2 = $('tasks').querySelectorAll('.task')[i].querySelector('[data-skd]'); if (!d2) return;
+  og.forEach(g => { const x = d2.querySelector(`details.grp[data-skg="${g}"]`); if (x) x.open = true; });
+  d2.open = true; d2.querySelector('.cdpanel').scrollTop = top;
+}
+$('form').addEventListener('change', e => {
+  if (e.target.dataset.k !== 'skchk') return;
+  const row = e.target.closest('.task'), t = S.tasks[+row.dataset.i], v = e.target.value, on = skillsOf(t);
+  skillSet(row, t, e.target.checked ? (on.includes(v) || on.length >= 12 ? on : [...on, v]) : on.filter(x => x !== v)); msg('');
+});
+$('form').addEventListener('click', e => { const b = e.target.closest('[data-k="skany"]'); if (!b) return; const row = b.closest('.task'); skillSet(row, S.tasks[+row.dataset.i], []); msg(''); });
 $('form').addEventListener('input', e => { const row = e.target.closest('.task'); if (row && e.target.dataset.k === 'goal') S.tasks[+row.dataset.i].goal = e.target.value; });
 $('form').addEventListener('click', e => {
   const tb = e.target.closest('[data-gp], [data-sk], [data-un]');
@@ -1305,6 +1332,7 @@ $('form').addEventListener('click', e => {
 // the checkbox dropdowns close with Done, a tap outside, or Esc (only one open at a time)
 document.addEventListener('click', e => {
   const done = e.target.closest('[data-cdclose]'); if (done) { done.closest('details').open = false; return; }
+  if (!e.target.isConnected) return;   // the click redrew the list it was in (skills): leave it open
   document.querySelectorAll('details.cdrop[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; });
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('details.cdrop[open]').forEach(d => { d.open = false; d.querySelector('summary').focus(); }); });
