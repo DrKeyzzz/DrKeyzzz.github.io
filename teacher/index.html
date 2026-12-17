@@ -764,15 +764,6 @@ function fieldHtml(g, f, i) {
   // a short choice drawn as big tap buttons (Tidal's Which chords box, 2026-12-17)
   if (f.type === 'select' && f.chips) return `<fieldset class="sf ms" data-f="${f.key}"><legend>${esc(f.label)}</legend><div class="bigc" role="group">${f.options.map(o =>
     `<button class="chip bigchip" type="button" data-act="pick" data-fk="${f.key}" data-v="${esc(o.value)}">${esc(o.label)}${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</button>`).join('')}</div></fieldset>`;
-  // lists inside the Which chords box: a dropdown with checkboxes (David 2026-12-17: one tidy line each). Quick picks sit at the top of the list.
-  if (f.type === 'multi' && f.box) {
-    const box = o => `<label class="cb"><input type="checkbox" data-s="${f.key}" value="${esc(o.value)}"><span>${esc(o.label)}${f.subs && o.hint ? ` <small>${esc(o.hint)}</small>` : ''}</span></label>`;
-    const groups = f.groups || [{ label: '', options: f.options }];
-    const gh = groups.map(x => `<div class="grp">${x.label ? `<div class="gh">${esc(x.label)}</div>` : ''}<div class="cbs">${x.options.map(box).join('')}</div></div>`).join('');
-    const pre = `<div class="pre">${(f.presets || []).map((p, pi) => `<button class="chip" type="button" data-act="preset" data-fk="${f.key}" data-p="${pi}">${esc(p.label)}</button>`).join('')}<button class="chip" type="button" data-act="clear" data-fk="${f.key}">Same as difficulty</button></div>`;
-    return `<div class="sf ms cdw" data-f="${f.key}"><span class="cdl">${esc(f.label)}<span class="mc" data-mc hidden></span></span><details class="cdrop"><summary data-cdsum></summary>
-      <div class="cdpanel">${pre}${gh}<div class="cdend"><button class="btn sm" type="button" data-cdclose>Done</button></div></div></details></div>`;
-  }
   if (f.type === 'select') {
     const opt = o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`;
     const body = f.groups ? f.groups.map(x => `<optgroup label="${esc(x.label)}">${x.options.map(opt).join('')}</optgroup>`).join('') : f.options.map(opt).join('');
@@ -780,16 +771,19 @@ function fieldHtml(g, f, i) {
   }
   if (f.type === 'number') return `<div class="sf" data-f="${f.key}"><label class="f" for="${id}">${esc(f.label)}<input type="number" id="${id}" data-s="${f.key}" min="${f.min}" max="${f.max}" step="${f.step || 1}" inputmode="numeric"></label></div>`;
   if (f.type === 'bool') return `<div class="sf" data-f="${f.key}"><label class="tog"><input type="checkbox" data-s="${f.key}"> ${esc(f.label)}</label></div>`;
-  // multi: checkboxes by group, with All / None on the longer groups; the very long lists (Scale Quest's 150 scales) fold each group away
+  // every list (several picks) is a dropdown with checkboxes (David 2026-12-17: "the drop down is excellent... make that for all the games").
+  // Quick picks and "Same as difficulty" sit at the top; long lists (Scale Quest's 150 scales) fold each group inside.
   const groups = f.groups || [{ label: '', options: f.options }], fold = optsOf(f).length > 40;
-  const box = o => `<label class="cb"${o.hint ? ` title="${esc(o.hint)}"` : ''}><input type="checkbox" data-s="${f.key}" value="${esc(o.value)}"> ${esc(o.label)}</label>`;
+  const box = o => `<label class="cb"${o.hint && !f.subs ? ` title="${esc(o.hint)}"` : ''}><input type="checkbox" data-s="${f.key}" value="${esc(o.value)}"><span>${esc(o.label)}${f.subs && o.hint ? ` <small>${esc(o.hint)}</small>` : ''}</span></label>`;
   const an = (gi, x) => `<span class="an"><button class="lnk" type="button" data-act="all" data-fk="${f.key}" data-g="${gi}" aria-label="Pick every ${esc(x.label || f.label)}">All</button><button class="lnk" type="button" data-act="none" data-fk="${f.key}" data-g="${gi}" aria-label="Pick no ${esc(x.label || f.label)}">None</button></span>`;
   const gh = groups.map((x, gi) => fold
     ? `<details class="grp"><summary>${esc(x.label)} <span class="gc" data-gc="${gi}"></span></summary>${an(gi, x)}<div class="cbs">${x.options.map(box).join('')}</div></details>`
     : `<div class="grp">${x.label ? `<div class="gh"><span>${esc(x.label)} <span class="gc" data-gc="${gi}"></span></span>${x.options.length > 3 ? an(gi, x) : ''}</div>` : ''}<div class="cbs">${x.options.map(box).join('')}</div></div>`).join('');
-  const pre = f.presets ? `<div class="pre" role="group" aria-label="Quick picks">${f.presets.map((p, pi) => `<button class="chip" type="button" data-act="preset" data-fk="${f.key}" data-p="${pi}"${p.hint ? ` title="${esc(p.hint)}"` : ''}>${esc(p.label)}</button>`).join('')}</div>` : '';
+  const clear = !f.default.length || (DYN[g] && DYN[g][f.key]);
+  const pre = (f.presets || []).length || clear ? `<div class="pre">${(f.presets || []).map((p, pi) => `<button class="chip" type="button" data-act="preset" data-fk="${f.key}" data-p="${pi}"${p.hint ? ` title="${esc(p.hint)}"` : ''}>${esc(p.label)}</button>`).join('')}${clear ? `<button class="chip" type="button" data-act="clear" data-fk="${f.key}">Same as difficulty</button>` : ''}</div>` : '';
   const deg = g === 'scale' && f.key === 'keys' ? '<p class="fh warn" data-deg hidden>Scale Degrees uses major keys only, so the minor and mode scales picked here are skipped.</p>' : '';
-  return `<fieldset class="sf wide ms" data-f="${f.key}"><legend>${esc(f.label)} <span class="mc" data-mc></span></legend>${f.hint ? `<p class="fh">${esc(f.hint)}</p>` : ''}${pre}<div class="grps${fold ? ' fold' : ''}">${gh}</div>${deg}</fieldset>`;
+  return `<div class="sf ms cdw" data-f="${f.key}"><span class="cdl">${esc(f.label)}<span class="mc" data-mc hidden></span></span><details class="cdrop"><summary data-cdsum></summary>
+    <div class="cdpanel">${f.hint ? `<p class="fh">${esc(f.hint)}</p>` : ''}${pre}${gh}<div class="cdend"><button class="btn sm" type="button" data-cdclose>Done</button></div></div></details>${deg}</div>`;
 }
 // Scale Quest test length, same rules as the game: ladder 7 (levels 1-2) or 10; CHAOS 20; else scales x questions per scale
 // (Scale Degrees keeps only the major keys, C if none). 0 = unknown (other games).
@@ -913,7 +907,9 @@ function syncSets(row) {
       (f.groups || []).forEach((x, gi) => { const el = w.querySelector(`[data-gc="${gi}"]`); if (el) el.textContent = `${x.options.filter(o => v.includes(o.value)).length}/${x.options.length}`; });
       w.querySelectorAll('[data-act="preset"]').forEach(c => c.setAttribute('aria-pressed', String(sameSet(f.presets[+c.dataset.p].values, v))));
       const cs = w.querySelector('[data-cdsum]'); if (cs) { const p = (f.presets || []).find(x => sameSet(x.values, v)), lab = x => (optsOf(f).find(o => o.value === x) || {}).label || x;
-        cs.textContent = !v.length ? 'Same as difficulty' : p ? p.label : v.length <= 3 ? v.map(lab).join(', ') : `${v.length} picked`; }
+        const dyn = DYN[g] && DYN[g][f.key];
+        cs.textContent = dyn && sameSet(v, defOf(g, f, cur)) ? `Same as difficulty (${v.length})` : !v.length ? (f.default.length ? 'None picked' : 'Same as difficulty') : p ? p.label
+          : v.length <= 3 ? v.map(lab).join(', ') : `${v.length} of ${optsOf(f).length} picked`; }
       w.querySelector('[data-mc]').textContent = v.length ? `· ${v.length} picked` : f.default.length ? '· none picked' : '· none: the difficulty picks';
     } else if (f.chips) {
       w.querySelectorAll('[data-act="pick"]').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.v === String(v))));
@@ -1190,7 +1186,7 @@ function renderTest() {
   $('t-len').innerHTML = pick('len'); $('t-more').innerHTML = pick('more');
   $('t-hid').querySelectorAll('.sf').forEach(x => x.remove()); $('t-hid').insertAdjacentHTML('beforeend', pick('hid'));
   const ms = $('t-what').querySelector('.ms[data-f="keys"]');   // one row of quick picks; the long lists fold under "Pick scales one by one"
-  if (ms) { const d = document.createElement('details'), gr = ms.querySelector('.grps'); d.className = 'one'; d.innerHTML = '<summary>Pick scales one by one</summary>'; gr.before(d); d.append(gr); }
+  if (ms && ms.querySelector('.grps')) { const d = document.createElement('details'), gr = ms.querySelector('.grps'); d.className = 'one'; d.innerHTML = '<summary>Pick scales one by one</summary>'; gr.before(d); d.append(gr); }
   const k0 = $('t-what').querySelector('[data-s="ksLevel"] option[value="0"]'); if (k0) k0.remove();
   syncSets($('trow')); syncMin();
 }
@@ -1299,7 +1295,7 @@ $('form').addEventListener('click', e => {
   if (act === 'reset') t.settings = setsFrom(g);
   else if (act === 'pick') { const f = fieldOf(g, b.dataset.fk); setVal(g, cur, f.key, optsOf(f).find(o => String(o.value) === b.dataset.v).value); }
   else if (act === 'resee') { /* new examples: syncSets below redraws them */ }
-  else if (act === 'clear') setVal(g, cur, b.dataset.fk, []);
+  else if (act === 'clear') { const f = fieldOf(g, b.dataset.fk); setVal(g, cur, f.key, DYN[g] && DYN[g][f.key] ? defOf(g, f, cur).slice() : []); }
   else {
     const f = fieldOf(g, b.dataset.fk), pick = act === 'preset' ? f.presets[+b.dataset.p].values : f.groups[+b.dataset.g].options.map(o => o.value);
     setVal(g, cur, f.key, act === 'preset' ? inOrder(f, pick) : act === 'all' ? inOrder(f, [...cur[f.key], ...pick]) : cur[f.key].filter(x => !pick.includes(x)));
