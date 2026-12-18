@@ -68,7 +68,8 @@
     return A.length ? A.reduce(function (m, k) { return m + (g.areaMs[k] || 0); }, 0) : null;
   }
   // the home page's assignDone
-  function done(days, a, t) {
+  function done(days, a, t, j) {   // j = 0: right answers instead (2026-12-18)
+    if (j == null) j = 1;
     if (t.unit === 'levels') {
       var M = t.settings || {}, w = (+M.map || 0) - 1, lo = (+M.mapFrom || 1) - 1, hi = +M.mapTo ? +M.mapTo - 1 : 99, seen = {};
       Object.keys(days).forEach(function (d) { if (d < a.start || d > a.end) return; var lv = (days[d].scale || {}).lv || {};
@@ -79,7 +80,7 @@
     Object.keys(days).forEach(function (d) {
       if (d < a.start || d > a.end) return;
       gids.forEach(function (id) { var g = days[d][id]; if (!g) return;
-        n += t.unit === 'minutes' ? (bwMin(t, g) != null ? bwMin(t, g) : (g.ms || 0)) : skl(t).length ? skl(t).reduce(function (m, k) { return m + (((g.skills || {})[k] || (g.areas || {})[k] || [0, 0])[1]); }, 0) : (g.answers || 0); });
+        n += t.unit === 'minutes' ? (!j ? 0 : bwMin(t, g) != null ? bwMin(t, g) : (g.ms || 0)) : skl(t).length ? skl(t).reduce(function (m, k) { return m + (((g.skills || {})[k] || (g.areas || {})[k] || [0, 0])[j]); }, 0) : ((j ? g.answers : g.correct) || 0); });
     });
     return t.unit === 'minutes' ? Math.floor(n / 60000) : n;
   }
@@ -101,12 +102,12 @@
   }
   function unit(t) { return t.unit === 'minutes' ? 'min' : t.unit === 'levels' ? 'levels' : 'answers'; }
   // starting point (2026-12-10): same rule as the home page's asgBase (counts from when this computer first saw an assignment made today)
-  function base(sid, a, i, t, now) {
+  function base(sid, a, i, t, now, right) {   // right: kept as '<key>:r' for the game's first-N snapshot (2026-12-18)
     var d = new Date(), td = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     if (!a || !(+a.set_ms) || a.start !== td || t.unit === 'levels' || Date.now() < +a.set_ms) return 0;
     var K = 'mtg_asgbase_v1:' + sid, m = {}; try { m = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) {}
     var k = (a.id || a.start + '_' + a.end) + ':' + i;
-    if (!(k in m)) { m[k] = now; try { localStorage.setItem(K, JSON.stringify(m)); } catch (e) {} }
+    if (!(k in m)) { m[k] = now; if (right != null) m[k + ':r'] = right; try { localStorage.setItem(K, JSON.stringify(m)); } catch (e) {} }
     return +m[k] || 0;
   }
   window.MTGAssign = { base: base, fnv: fnv, OPEN_END: OPEN_END, GAME: GAME, list: list, aKey: aKey, gid: gid, out: out, pts: pts, history: history, done: done, grade: grade, link: link, title: title, unit: unit };

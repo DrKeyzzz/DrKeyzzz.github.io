@@ -994,13 +994,14 @@ function keysLabel(keys) {
   const by = {}; keys.forEach(k => { by[typ(k)] = (by[typ(k)] || 0) + 1; });
   return Object.entries(by).map(([t, n]) => { const nm = t ? KEYNAME[t] || t : 'major'; return n >= 15 ? 'All ' + nm : n + ' ' + nm + (n === 1 ? ' scale' : ' scales'); }).join(' + ');
 }
-function asgBase(p, a, i, t, now) {
+// ':r' (2026-12-18) = right answers at that moment, so the game's first-N snapshot (shared/mtg-assign.snippet.html) counts right of N only after it
+function asgBase(p, a, i, t, now, right) {
   if (!p || !a || !(+a.set_ms) || a.start !== dayKey() || t.unit === 'levels' || Date.now() < +a.set_ms) return 0;
   const K = 'mtg_asgbase_v1:' + sidOf(p), m = load(K) || {}, k = (a.id || a.start + '_' + a.end) + ':' + i;
-  if (!(k in m)) { m[k] = now; try { localStorage.setItem(K, JSON.stringify(m)); } catch {} }
+  if (!(k in m)) { m[k] = now; if (right != null) m[k + ':r'] = right; try { localStorage.setItem(K, JSON.stringify(m)); } catch {} }
   return +m[k] || 0;
 }
-function assignDone(days, a, t) {
+function assignDone(days, a, t, j = 1) {   // j = 0: right answers instead (2026-12-18)
   if (t.unit === 'levels') {   // Scale Quest Map levels (2026-11-20): distinct levels cleared (1+ star) in the assigned world and range (scale.lv {"w:i": stars})
     const M = t.settings || {}, w = (+M.map || 0) - 1, lo = (+M.mapFrom || 1) - 1, hi = +M.mapTo ? +M.mapTo - 1 : 99, seen = new Set();
     for (const [d, games] of Object.entries(days)) {
@@ -1015,7 +1016,7 @@ function assignDone(days, a, t) {
     if (d < a.start || d > a.end) continue;
     for (const gid of gids) {
       const g = games[gid]; if (!g) continue;
-      n += t.unit === 'minutes' ? (bwMin(t, g) ?? (g.ms || 0)) : skl(t).length ? skl(t).reduce((m, k) => m + (((g.skills || {})[k] || (g.areas || {})[k] || [0, 0])[1]), 0) : (g.answers || 0);
+      n += t.unit === 'minutes' ? (j ? bwMin(t, g) ?? (g.ms || 0) : 0) : skl(t).length ? skl(t).reduce((m, k) => m + (((g.skills || {})[k] || (g.areas || {})[k] || [0, 0])[j]), 0) : ((j ? g.answers : g.correct) || 0);
     }
   }
   return t.unit === 'minutes' ? Math.floor(n / 60000) : n;
@@ -1088,7 +1089,7 @@ function teacherCards(p, days) {
     for (const t of a.tasks) {
       if (out.length >= 4) break;
       const g = GAME[t.game] || null, what = mapWhat(t) || skl(t).join(', ') || (t.settings && Array.isArray(t.settings.keys) && t.settings.keys.length ? keysLabel(t.settings.keys) : 'any practice'), title = `${g ? g.name : 'Any game'}: ${what}`;
-      const v = Math.max(0, assignDone(days, a, t) - asgBase(p, a, a.tasks.indexOf(t), t, assignDone(days, a, t))), done = v >= t.goal, unit = t.unit === 'minutes' ? 'min' : t.unit === 'levels' ? 'levels' : 'answers';
+      const v = Math.max(0, assignDone(days, a, t) - asgBase(p, a, a.tasks.indexOf(t), t, assignDone(days, a, t), assignDone(days, a, t, 0))), done = v >= t.goal, unit = t.unit === 'minutes' ? 'min' : t.unit === 'levels' ? 'levels' : 'answers';
       const href = g ? taskLink(g, t) : '#games';
       out.push(`<article class="q tq${done ? ' done' : ' must'}" style="--accent:${g ? g.acc : 'var(--gold)'}"><p class="qk"><i></i>${redo ? 'Redo' : 'From your teacher'}${a.title ? ' · ' + esc(a.title) : ''} · ${esc(dueText(a.end))}</p>
         <b class="qn">${esc(title)}</b>${cs.length > 1 ? `<p class="qt">${esc(c.name || c.code)}</p>` : ''}

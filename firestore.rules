@@ -179,6 +179,32 @@ service cloud.firestore {
       allow delete: if isAdmin() || (isTeacher() && resource.data.owner == request.auth.token.email);
     }
 
+    // Assignment results, first N only (2026-12-18): assign_results/<class code>_<assignment id>_<task>_<sid>. When a student reaches an
+    // assignment's goal in a game, the game saves how many of those first N answers were right, once. Create only: nobody can change it
+    // (extra practice after the goal never counts). The class's teacher reads them on the dashboard (owner == me) and may delete one.
+    match /assign_results/{id} {
+      allow get: if true;
+      allow list: if isAdmin() || (isTeacher() && resource.data.owner == request.auth.token.email);
+      allow create: if request.resource.data.keys().hasOnly(['class_code', 'owner', 'sid', 'name', 'aid', 'task', 'game', 'goal', 'unit', 'answers', 'right', 'at'])
+        && request.resource.data.sid is string && request.resource.data.sid.matches('^[a-z]{2,16}$')
+        && request.resource.data.aid is string && request.resource.data.aid.matches('^[A-Za-z0-9_-]{1,64}$')
+        && request.resource.data.task is int && request.resource.data.task >= 0 && request.resource.data.task <= 9
+        && request.resource.data.class_code is string
+        && id == request.resource.data.class_code + '_' + request.resource.data.aid + '_' + string(request.resource.data.task) + '_' + request.resource.data.sid
+        && exists(/databases/$(database)/documents/classes/$(request.resource.data.class_code))
+        && get(/databases/$(database)/documents/classes/$(request.resource.data.class_code)).data.ownerEmail == request.resource.data.owner
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 24
+        && (!request.resource.data.name.lower().matches('maestro.*') || isAdmin())
+        && request.resource.data.game in ['scale', 'tidal', 'rooftop', 'rhythm', 'earshot', 'brainwaves', 'listen']
+        && request.resource.data.unit == 'answers'
+        && request.resource.data.goal is int && request.resource.data.goal >= 1 && request.resource.data.goal <= 500
+        && request.resource.data.answers is int && request.resource.data.answers >= 0 && request.resource.data.answers <= request.resource.data.goal
+        && request.resource.data.right is int && request.resource.data.right >= 0 && request.resource.data.right <= request.resource.data.answers
+        && request.resource.data.at == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() || (isTeacher() && resource.data.owner == request.auth.token.email);
+    }
+
     // Starting point (2026-12-10): for an assignment made on its start day, the dashboard saves each student's count so far that day,
     // so only practice after Save counts. Only the class's teacher reads or writes it.
     match /classes/{code}/assign_base/{id} {

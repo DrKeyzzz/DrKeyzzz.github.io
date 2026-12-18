@@ -913,7 +913,10 @@ function gradePick() {
   S.gradeList = gradeList(S.classes.find(x => x.code === S.code));
   S.gradeA = S.gradeOpen === '' ? null : S.gradeList.find(a => aKey(a) === S.gradeOpen) || S.gradeList[0] || null;
   COLS.grades = [{ k: 'name', h: 'Student', t: 's' }].concat((S.gradeA ? S.gradeA.tasks : []).flatMap((t, i) => [{ k: 't' + i, h: `${taskName(t)} (goal ${t.goal} ${t.unit === 'minutes' ? 'min' : t.unit === 'levels' ? 'levels' : 'answers'})`, t: 'n', num: 1, f: r => r['t' + i] == null ? '—' : `${r['t' + i] >= t.goal ? '✓ ' : ''}${fmtN(r['t' + i])} / ${t.goal}` }].concat(
-    lvAreas(t).map(a => ({ k: `lv${i}_${a}`, h: `${BW_AREA_NAME[a]}: level reached`, t: 'n', num: 1, f: r => r[`lv${i}_${a}`] ? `Level ${r[`lv${i}_${a}`]} of ${BW_LEVELS[a]}` : '<span style="opacity:.55">no test run</span>' })))),
+    lvAreas(t).map(a => ({ k: `lv${i}_${a}`, h: `${BW_AREA_NAME[a]}: level reached`, t: 'n', num: 1, f: r => r[`lv${i}_${a}`] ? `Level ${r[`lv${i}_${a}`]} of ${BW_LEVELS[a]}` : '<span style="opacity:.55">no test run</span>' }))).concat(
+    // Only the first N count (2026-12-18): right of the first N answers, saved once by the game at the goal (assign_results, firstN)
+    t.unit === 'answers' && t.game !== 'any' ? [{ k: 'f' + i, h: `Accuracy (first ${t.goal})${S.gradeA.tasks.length > 1 ? ' · ' + taskName(t) : ''}`, t: 's', num: 1,
+      f: r => r['f' + i] ? `<b>${esc(r['f' + i].split(' ')[0])}</b> · ${esc(r['f' + i].split(' ')[1].replace(/[()]/g, ''))}` : '<span style="color:var(--muted)" title="Saved when the student reaches the goal in the game (since Dec 18, 2026)">–</span>' }] : [])),
     [{ k: 'acc', h: 'Accuracy', t: 'n', num: 1, f: r => accCell(r.acc) }, { k: 'grade', h: 'Grade', t: 'n', num: 1, f: r => `<b>${r.grade}%</b>` }, { k: 'points', h: 'Points', t: 's', num: 1, f: r => gradeCell(r.points) }, { k: 'status', h: 'Status', t: 's', f: r => r.grade >= 100 ? '<b style="color:#2fbf71">✓ Done</b>' : r.status }, { k: 'dateMs', h: 'Last practiced', t: 'n', f: r => esc(fmtDate(r.dateMs)) }]);
 }
 const PREVIEW_NOLINK = a => !previewBtns(a);
@@ -1051,6 +1054,17 @@ async function snapBase(code, id) {
     await fs.setDoc(ref, { base, at: fs.serverTimestamp() });
     S.bases[id] = base;
   });
+}
+// Only the first N count (2026-12-18, spec tidal-tones/docs/assign-goal-spec.md): when a student reaches an 'answers' task's goal, the game
+// (shared/mtg-assign.snippet.html) saves assign_results/<code>_<aid>_<task>_<sid> = { right, answers, ... } once. One query per opened table;
+// row['f' + task] = '85% (17/20)' (a string, so the CSV reads well and the sort still goes by percent).
+async function firstN(c, a, rows) {
+  if (!a.tasks.some(t => t.unit === 'answers' && t.game !== 'any')) return;
+  const aid = aOutKey(a), got = {};
+  if (PREVIEW) rows.forEach(r => { a.tasks.forEach((t, i) => { if (t.unit === 'answers' && r['t' + i] >= t.goal) got[baseKey(r) + ':' + i] = { answers: t.goal, right: Math.max(0, t.goal - String(r.name).length % 5) }; }); });
+  else (await run(({ fs, db }) => fs.getDocs(fs.query(fs.collection(db, 'assign_results'), fs.where('owner', '==', (c && c.ownerEmail) || S.email), fs.where('aid', '==', aid))))).forEach(x => {
+    const d = x.data(); if (d.class_code === c.code) got[d.sid + ':' + d.task] = d; });
+  rows.forEach(r => { a.tasks.forEach((t, i) => { const d = got[baseKey(r) + ':' + i]; if (d && d.answers > 0) r['f' + i] = `${Math.round(100 * d.right / d.answers)}% (${d.right}/${d.answers})`; }); });
 }
 async function loadGrades(c, assignment, through = assignment?.end, noBase = false) {
   if (!assignment) return [];
@@ -1474,6 +1488,7 @@ async function load() {
       const out = aOut(c, assignment);
       if (!PREVIEW && Date.now() - (S.redoAt || 0) > 60000) await loadRedos();
       rows = c ? (await redoRows(c, assignment, await loadGrades(c, assignment))).map(r => ({ ...r, points: ptsOf(r.grade, out) })) : [];
+      if (c && assignment) await firstN(c, assignment, rows).catch(e => console.warn('first N:', e && (e.code || e.message)));
       if (!PREVIEW && c && assignment && (assignment.ended_ms || assignment.end < ymd(new Date()))) saveNotes(c, assignment, rows, out).catch(e => console.warn('grade notes:', e && (e.code || e.message)));
     }
     else if (PREVIEW) {
