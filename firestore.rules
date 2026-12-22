@@ -195,10 +195,12 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/classes/$(request.resource.data.class_code)).data.ownerEmail == request.resource.data.owner
         && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 24
         && (!request.resource.data.name.lower().matches('maestro.*') || isAdmin())
-        && request.resource.data.game in ['scale', 'tidal', 'rooftop', 'rhythm', 'earshot', 'brainwaves', 'listen']
-        && request.resource.data.unit == 'answers'
+        && request.resource.data.game in ['scale', 'tidal', 'rooftop', 'rhythm', 'earshot', 'brainwaves', 'listen', 'any']
+        && request.resource.data.unit in ['answers', 'minutes']
         && request.resource.data.goal is int && request.resource.data.goal >= 1 && request.resource.data.goal <= 500
-        && request.resource.data.answers is int && request.resource.data.answers >= 0 && request.resource.data.answers <= request.resource.data.goal
+        // a minutes task (2026-12-22) saves the answers made while earning its minutes (goal = minutes); an answers task the first N
+        && request.resource.data.answers is int && request.resource.data.answers >= 0
+        && request.resource.data.answers <= (request.resource.data.unit == 'minutes' ? 5000 : request.resource.data.goal)
         && request.resource.data.right is int && request.resource.data.right >= 0 && request.resource.data.right <= request.resource.data.answers
         && request.resource.data.at == request.time;
       allow update: if false;

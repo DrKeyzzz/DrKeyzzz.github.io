@@ -915,7 +915,8 @@ function gradePick() {
   COLS.grades = [{ k: 'name', h: 'Student', t: 's' }].concat((S.gradeA ? S.gradeA.tasks : []).flatMap((t, i) => [{ k: 't' + i, h: `${taskName(t)} (goal ${t.goal} ${t.unit === 'minutes' ? 'min' : t.unit === 'levels' ? 'levels' : 'answers'})`, t: 'n', num: 1, f: r => r['t' + i] == null ? '—' : `${r['t' + i] >= t.goal ? '✓ ' : ''}${fmtN(r['t' + i])} / ${t.goal}` }].concat(
     lvAreas(t).map(a => ({ k: `lv${i}_${a}`, h: `${BW_AREA_NAME[a]}: level reached`, t: 'n', num: 1, f: r => r[`lv${i}_${a}`] ? `Level ${r[`lv${i}_${a}`]} of ${BW_LEVELS[a]}` : '<span style="opacity:.55">no test run</span>' }))).concat(
     // Only the first N count (2026-12-18): right of the first N answers, saved once by the game at the goal (assign_results, firstN)
-    t.unit === 'answers' && t.game !== 'any' ? [{ k: 'f' + i, h: `Accuracy (first ${t.goal})${S.gradeA.tasks.length > 1 ? ' · ' + taskName(t) : ''}`, t: 's', num: 1,
+    // minutes and Any game tasks too (2026-12-22): the answers made while earning the minutes, saved once at the goal
+    t.unit === 'answers' || t.unit === 'minutes' ? [{ k: 'f' + i, h: `Accuracy (first ${t.goal}${t.unit === 'minutes' ? ' min' : ''})${S.gradeA.tasks.length > 1 ? ' · ' + taskName(t) : ''}`, t: 's', num: 1,
       f: r => r['f' + i] ? `<b>${esc(r['f' + i].split(' ')[0])}</b> · ${esc(r['f' + i].split(' ')[1].replace(/[()]/g, ''))}` : '<span style="color:var(--muted)" title="Saved when the student reaches the goal in the game (since Dec 18, 2026)">–</span>' }] : [])),
     [{ k: 'acc', h: 'Accuracy', t: 'n', num: 1, f: r => accCell(r.acc) }, { k: 'grade', h: 'Grade', t: 'n', num: 1, f: r => `<b>${r.grade}%</b>` }, { k: 'points', h: 'Points', t: 's', num: 1, f: r => gradeCell(r.points) }, { k: 'status', h: 'Status', t: 's', f: r => r.grade >= 100 ? '<b style="color:#2fbf71">✓ Done</b>' : r.status }, { k: 'dateMs', h: 'Last practiced', t: 'n', f: r => esc(fmtDate(r.dateMs)) }]);
 }
@@ -1059,9 +1060,9 @@ async function snapBase(code, id) {
 // (shared/mtg-assign.snippet.html) saves assign_results/<code>_<aid>_<task>_<sid> = { right, answers, ... } once. One query per opened table;
 // row['f' + task] = '85% (17/20)' (a string, so the CSV reads well and the sort still goes by percent).
 async function firstN(c, a, rows) {
-  if (!a.tasks.some(t => t.unit === 'answers' && t.game !== 'any')) return;
+  if (!a.tasks.some(t => t.unit === 'answers' || t.unit === 'minutes')) return;
   const aid = aOutKey(a), got = {};
-  if (PREVIEW) rows.forEach(r => { a.tasks.forEach((t, i) => { if (t.unit === 'answers' && r['t' + i] >= t.goal) got[baseKey(r) + ':' + i] = { answers: t.goal, right: Math.max(0, t.goal - String(r.name).length % 5) }; }); });
+  if (PREVIEW) rows.forEach(r => { a.tasks.forEach((t, i) => { if ((t.unit === 'answers' || t.unit === 'minutes') && r['t' + i] >= t.goal) { const n = t.unit === 'minutes' ? t.goal * 6 : t.goal; got[baseKey(r) + ':' + i] = { answers: n, right: Math.max(0, n - String(r.name).length % 5 * (t.unit === 'minutes' ? 4 : 1)) }; } }); });
   else (await run(({ fs, db }) => fs.getDocs(fs.query(fs.collection(db, 'assign_results'), fs.where('owner', '==', (c && c.ownerEmail) || S.email), fs.where('aid', '==', aid))))).forEach(x => {
     const d = x.data(); if (d.class_code === c.code) got[d.sid + ':' + d.task] = d; });
   rows.forEach(r => { a.tasks.forEach((t, i) => { const d = got[baseKey(r) + ':' + i]; if (d && d.answers > 0) r['f' + i] = `${Math.round(100 * d.right / d.answers)}% (${d.right}/${d.answers})`; }); });
